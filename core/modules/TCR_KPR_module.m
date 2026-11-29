@@ -10,7 +10,7 @@
 
 
 
-function model = TCR_KPR_module(model,ID,params)
+function model = TCR_KPR_module(model,ID,params,name)
 
 % Names
 antigen_name = ['P' ID];
@@ -59,13 +59,14 @@ alpha = ['(k_TCR_p /( k_TCR_off + k_TCR_p))'];
 beta  = ['k_TCR_off /( k_TCR_off + phi_TCR)'];
 
 addrule(model,['pTCR_MHC_tot = ' beta ' * ' alpha '^N_TCR * ' C_T],'repeatedAssignment');
-addrule(model,['H_' antigen_name ' = pTCR_MHC_tot/(pTCR_MHC_tot+' epitope_name '_50)'],'repeatedAssignment');
+addrule(model,['H_' name ' = pTCR_MHC_tot/(pTCR_MHC_tot+' 'epitope_' name '_50)'],'repeatedAssignment');
 
 % Rename Objects
-rename(k_TCR_on,['k_' Mp '_TCR_on']);
-rename(k_TCR_off,['k_' Mp '_TCR_off']);
-rename(k_TCR_p,['k_' Mp '_TCR_p']);
-rename(phi_TCR,['phi_' Mp '_TCR']);
-rename(N_TCR,['N_' Mp '_TCR']);
-rename(TCR_tot,['TCR_' epitope_name '_tot']);
-rename(pTCR_MHC_tot,['pTCR_' epitope_name '_MHC_tot']);
+% Now corrected to use name
+rename(k_TCR_on,[name '_k_' Mp '_TCR_on']);
+rename(k_TCR_off,[name '_k_' Mp '_TCR_off']);
+rename(k_TCR_p,[name '_k_' Mp '_TCR_p']);
+rename(phi_TCR,[name '_phi_' Mp '_TCR']);
+rename(N_TCR,[name '_N_' Mp '_TCR']);
+rename(TCR_tot,[name '_TCR_' 'epitope_' name ' _tot']);
+rename(pTCR_MHC_tot,[name '_pTCR_' epitope_name '_MHC_tot']);

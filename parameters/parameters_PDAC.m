@@ -2,7 +2,7 @@
 %
 % Output: params -- object containing parameters
 
-function params = parameters_PDAC
+function params = parameters_PDAC;
 
 % Define Cell Dimension
 params.cell.Value = 1;
@@ -947,8 +947,8 @@ params.kout.Units = '1/day';
 params.kout.Notes = '(Chen 2014, PMID: 25184733)';
 % Rate of Endosomal antigen processing
 params.k_P_process.Value = 6.6; 
-params.k_P_process.Units = '1/day'
-params.k_P_process.Notes = 'Not found yet.'
+params.k_P_process.Units = '1/day';
+params.k_P_process.Notes = 'Not found yet.';
 
 
 
@@ -2769,27 +2769,27 @@ params.sigma_P1_per_mAPC_mKRAS.Notes = 'Antigen (any of mKRAS peptides) consumed
 % in mKRAS-VAX, there are theoretically 6 of these values, but exact values aren't currently known.
 params.EC50_G12D_mature.Value = 0.1;
 params.EC50_G12D_mature.Units = 'nanomolarity';
-params.EC50_G12D_mature.Notes = 'EC50 for antigen-dependent (G12D) APC maturation' 
+params.EC50_G12D_mature.Notes = 'EC50 for antigen-dependent (G12D) APC maturation';
 
 params.EC50_G12V_mature.Value = 0.1;
 params.EC50_G12V_mature.Units = 'nanomolarity';
-params.EC50_G12V_mature.Notes = 'EC50 for antigen-dependent (G12V) APC maturation' 
+params.EC50_G12V_mature.Notes = 'EC50 for antigen-dependent (G12V) APC maturation';
 
 params.EC50_G12R_mature.Value = 0.1;
 params.EC50_G12R_mature.Units = 'nanomolarity';
-params.EC50_G12R_mature.Notes = 'EC50 for antigen-dependent (G12R) APC maturation' 
+params.EC50_G12R_mature.Notes = 'EC50 for antigen-dependent (G12R) APC maturation';
 
 params.EC50_G12C_mature.Value = 0.1;
 params.EC50_G12C_mature.Units = 'nanomolarity';
-params.EC50_G12C_mature.Notes = 'EC50 for antigen-dependent (G12C) APC maturation' 
+params.EC50_G12C_mature.Notes = 'EC50 for antigen-dependent (G12C) APC maturation';
 
 params.EC50_G12A_mature.Value = 0.1;
 params.EC50_G12A_mature.Units = 'nanomolarity';
-params.EC50_G12A_mature.Notes = 'EC50 for antigen-dependent (G12A) APC maturation' 
+params.EC50_G12A_mature.Notes = 'EC50 for antigen-dependent (G12A) APC maturation'; 
 
 params.EC50_G13D_mature.Value = 0.1;
 params.EC50_G13D_mature.Units = 'nanomolarity';
-params.EC50_G13D_mature.Notes = 'EC50 for antigen-dependent (G13D) APC maturation' 
+params.EC50_G13D_mature.Notes = 'EC50 for antigen-dependent (G13D) APC maturation';
 
 % Subcutaneous mKRAS-VAX Injection site volume (not updated yet)
 params.V_SC_volume.Value = 1e-4;

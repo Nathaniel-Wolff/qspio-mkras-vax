@@ -4,7 +4,7 @@ function model = mkras_vax_module(model, params, varagin)
 
 %mKRAS-VAX Module with subcutaneous injection site compartment (V_SC)
 % -All 6 peptides (G12V, G12A, G12R, G12C, G12D, G13D) administered at once to V_SC 
-% -No modeling of Poly-ICLC
+% -No modeling of Poly-ICLC yet
 
 % ---- Create subcutaneous injection site compartment and species ----
 %Creating subcutaneous compartment
@@ -215,7 +215,7 @@ K_APC_mig_SC = sbioselect(model,'Type','parameter','Name','K_APC_mig_SC');
 if isempty(K_APC_mig_SC), K_APC_mig_SC = addparameter(model,'K_APC_mig_SC',params.K_APC_mig_SC.Value,'ValueUnits',params.K_APC_mig_SC.Units); end
 
 % Antigen-transfer rate: migratory mcDC2 -> resident cDC1 cross-licensing in LN
-% Assumed to be the same for mKRAS as GVAX antigen at this time 
+% Assumed to be the same for mKRAS as GVAX at this time 
 k_cDC1_Ag_transfer = sbioselect(model,'Type','parameter','Name','k_cDC1_Ag_transfer');
 if isempty(k_cDC1_Ag_transfer), k_cDC1_Ag_transfer = addparameter(model,'k_cDC1_Ag_transfer',params.k_cDC1_Ag_transfer.Value,'ValueUnits',params.k_cDC1_Ag_transfer.Units); end
 set(k_cDC1_Ag_transfer, 'Notes', params.k_cDC1_Ag_transfer.Notes);
@@ -235,66 +235,55 @@ set(k_GVAX_present, 'Notes', params.k_GVAX_present.Notes);
 
 
 
-%creating regional lymph node compartment
-V_ALN = sbioselect(model, 'Name', "V_ALN", "Type", "compartment")
-if isempty(V_ALN)
-    V_ALN = addcompartment(model, 'V_ALN', 'CapacityUnits', 'liter');
-    set(V_ALN, 'Notes', 'Regional (Axillary) lymph node compartment');
-end
+% Get lymph node compartment for APC migration
+V_LN = sbioselect(model, 'Name', 'V_LN', 'Type', 'compartment');
 
 %Adding each peptide species separately at regional lymph node(though from dosing, concentration of each will have to calculated)
-G12D_ALN = sbioselect(model, 'Name', 'G12D_ALN', 'Type', 'species');
-if isempty(G12D_ALN)
-    G12D_ALN = addspecies(V_ALN, 'G12D_ALN', 0, 'InitialAmountUnits', 'micromoles');
-    set(G12D_ALN, 'Notes', 'G12D concentration at axillary lymph node.');
+G12D_LN = sbioselect(model, 'Name', 'G12D_LN', 'Type', 'species');
+if isempty(G12D_LN)
+    G12D_LN = addspecies(V_LN, 'G12D_LN', 0, 'InitialAmountUnits', 'micromoles');
+    set(G12D_LN, 'Notes', 'G12D concentration at axillary lymph node.');
 end
 
-G12V_ALN = sbioselect(model, 'Name', 'G12V_ALN', 'Type', 'species');
-if isempty(G12V_ALN)
-    G12V_ALN = addspecies(V_ALN, 'G12V_ALN', 0, 'InitialAmountUnits', 'micromoles');
-    set(G12V_ALN, 'Notes', 'G12V concentration at axillary lymph node.');
+G12V_LN = sbioselect(model, 'Name', 'G12V_LN', 'Type', 'species');
+if isempty(G12V_LN)
+    G12V_LN = addspecies(V_LN, 'G12V_LN', 0, 'InitialAmountUnits', 'micromoles');
+    set(G12V_LN, 'Notes', 'G12V concentration at axillary lymph node.');
 end
 
-G12R_ALN = sbioselect(model, 'Name', 'G12R_ALN', 'Type', 'species');
-if isempty(G12R_ALN)
-    G12R_ALN = addspecies(V_ALN, 'G12R_ALN', 0, 'InitialAmountUnits', 'micromoles');
-    set(G12R_ALN, 'Notes', 'G12R concentration at axillary lymph node.');
-end
-
-
-G12C_ALN = sbioselect(model, 'Name', 'G12C_ALN', 'Type', 'species');
-if isempty(G12C_ALN)
-    G12C_ALN = addspecies(V_ALN, 'G12C_ALN', 0, 'InitialAmountUnits', 'micromoles');
-    set(G12C_ALN, 'Notes', 'G12C concentration at axillary lymph node.');
-end
-
-G12A_ALN = sbioselect(model, 'Name', 'G12A_ALN', 'Type', 'species');
-if isempty(G12A_ALN)
-    G12A_ALN = addspecies(V_ALN, 'G12A_ALN', 0, 'InitialAmountUnits', 'micromoles');
-    set(G12A_ALN, 'Notes', 'G12A concentration at axillary lymph node.');
-end
-
-G13D_ALN = sbioselect(model, 'Name', 'G13D_ALN', 'Type', 'species');
-if isempty(G13D_ALN)
-    G13D_ALN = addspecies(V_ALN, 'G13D_ALN', 0, 'InitialAmountUnits', 'micromoles');
-    set(G13D_ALN, 'Notes', 'G13D concentration at axillary lymph node.');
+G12R_LN = sbioselect(model, 'Name', 'G12R_LN', 'Type', 'species');
+if isempty(G12R_LN)
+    G12R_LN = addspecies(V_LN, 'G12R_LN', 0, 'InitialAmountUnits', 'micromoles');
+    set(G12R_LN, 'Notes', 'G12R concentration at axillary lymph node.');
 end
 
 
-%creating blood compartment
-V_B = sbioselect(model, 'Name', "V_B", "Type", "compartment")
-if isempty(V_B)
-    V_B = addcompartment(model, 'V_B', 'CapacityUnits', 'liter');
-    set(V_B, 'Notes', 'Blood/circulation compartment');
-end 
-
-%creating tumor microenvironment compartment
-V_TME = sbioselect(model, 'Name', "V_TME", 'Type', 'compartment');
-if isempty(V_TME)
-    V_TME = addcompartment(model, 'V_TME', 'CapacityUnits', 'liter');
-    set(V_TME, 'Notes', 'Tumor microenvironment compartment');
-
+G12C_LN = sbioselect(model, 'Name', 'G12C_LN', 'Type', 'species');
+if isempty(G12C_LN)
+    G12C_LN = addspecies(V_LN, 'G12C_LN', 0, 'InitialAmountUnits', 'micromoles');
+    set(G12C_LN, 'Notes', 'G12C concentration at axillary lymph node.');
 end
+
+G12A_LN = sbioselect(model, 'Name', 'G12A_LN', 'Type', 'species');
+if isempty(G12A_LN)
+    G12A_LN = addspecies(V_LN, 'G12A_LN', 0, 'InitialAmountUnits', 'micromoles');
+    set(G12A_LN, 'Notes', 'G12A concentration at axillary lymph node.');
+end
+
+G13D_LN = sbioselect(model, 'Name', 'G13D_LN', 'Type', 'species');
+if isempty(G13D_LN)
+    G13D_LN = addspecies(V_LN, 'G13D_LN', 0, 'InitialAmountUnits', 'micromoles');
+    set(G13D_LN, 'Notes', 'G13D concentration at axillary lymph node.');
+end
+
+
+%creating tumor micro environment compartment (unused but maybe later)
+% V_TME = sbioselect(model, 'Name', "V_TME", 'Type', 'compartment');
+% if isempty(V_TME)
+%     V_TME = addcompartment(model, 'V_TME', 'CapacityUnits', 'liter');
+%     set(V_TME, 'Notes', 'Tumor microenvironment compartment');
+% 
+% end
 %% --- Subcutaneous Injection Site mKRAS Peptide Dynamics
 % Represents the degradation of individual peptides, transport of free
 % peptides into lymph nodes
@@ -302,17 +291,17 @@ end
 % Peptide degradation and transport from the injection site
 % At this time, a single transport rate will be used
 peptideNames = {'G12D','G12V','G12R','G12C','G12A','G13D'};
-peptideDegradationsSC = {k_G12D_deg_SC, k_G12V_deg_SC, k_G12R_deg_SC, k_G12C_deg_SC, k_G12A_deg_SC, k_G13D_deg_SC}
-peptideDegradationsALN = {k_G12D_deg_ALN, k_G12V_deg_ALN, k_G12R_deg_ALN, k_G12C_deg_ALN, k_G12A_deg_ALN, k_G13D_deg_ALN}
+peptideDegradationsSC = {k_G12D_deg_SC, k_G12V_deg_SC, k_G12R_deg_SC, k_G12C_deg_SC, k_G12A_deg_SC, k_G13D_deg_SC};
+peptideDegradationsLN = {k_G12D_deg_LN, k_G12V_deg_LN, k_G12R_deg_LN, k_G12C_deg_LN, k_G12A_deg_LN, k_G13D_deg_LN};
 %transport_constant = k_transport_mKRAS
 
 
 for i = 1:numel(peptideNames)
     %form of each peptide transport reaction is G12D_SC -> G12D_ALN
-    rxtn_name_sc_deposit = ['null' ' -> ' 'V_SC.' peptideNames{i}]
-    rxtn_name_ln_transfer = ['V_SC.' peptideNames{i}  ' -> ' 'V_ALN.' peptideNames{i}]
-    rxtn_name_sc_deg = ['V_SC.' peptideNames{i}  ' -> ' 'null']
-    rxtn_name_ALN_deg = ['V_ALN.' peptideNames{i}  ' -> ' 'null']
+    rxtn_name_sc_deposit = ['null' ' -> ' 'V_SC.' peptideNames{i}];
+    rxtn_name_ln_transfer = ['V_SC.' peptideNames{i}  ' -> ' 'V_LN.' peptideNames{i}];
+    rxtn_name_sc_deg = ['V_SC.' peptideNames{i}  ' -> ' 'null'];
+    rxtn_name_LN_deg = ['V_LN.' peptideNames{i}  ' -> ' 'null'];
 
     peptide_transport_ln_rxtn = sbioselect(model, 'Type', 'reaction', 'Name', rxtn_name_ln_transfer);
     if isempty(peptide_transport_ln_rxtn)
@@ -320,25 +309,25 @@ for i = 1:numel(peptideNames)
         peptide = sbioselect(model,'Type','species','Name','peptideNames{i}','Parent',V_SC);
         %deposition of vaccine into SC site: null -> mKRAS_SC
         %discrete jump time deposition is the model here
-        input_rxtn = addreaction(model, rxtn_name_sc_deposit)
-        mass_action_input = addkineticlaw(input_rxtn, 'MassAction') %placeholder
+        input_rxtn = addreaction(model, rxtn_name_sc_deposit);
+        mass_action_input = addkineticlaw(input_rxtn, 'MassAction'); %placeholder
 
         %transport in SC: mKRAS_SC -> mKRAS_ALN, transport into ALN 
         % Assuming mass action transport per Yogurtcu et. al 2026
         trans_rxtn = addreaction(model, rxtn_name_ln_transfer); 
-        mass_action_transport = addkineticlaw(trans_rxtn, 'MassAction')
+        mass_action_transport = addkineticlaw(trans_rxtn, 'MassAction');
         addparameter(mass_action_transport, 'k', k_transport_mKRAS.Value) %k here is equivalent to k_vac,drain in the publication
 
         %degradation in SC: mKRAS_SC -> null
         deg_SC_rxtn = addreaction(model, rxtn_name_sc_deg);
-        mass_action_transport_deg_sc = addkineticlaw(deg_SC_rxtn, 'MassAction')
+        mass_action_transport_deg_sc = addkineticlaw(deg_SC_rxtn, 'MassAction');
         addparameter(mass_action_transport_deg_sc, 'k', peptideDegradationsSC{i}.Value) %k_deg_SC here is equivalent to k_vac,deg,depot in the publication
 
 
-        %degradation in ALN: mKRAS_ALN -> null
-        deg_ALN_rxtn = addreaction(model, rxtn_name_ALN_deg);
-        mass_action_transport_deg_ALN = addkineticlaw(deg_ALN_rxtn, 'MassAction')
-        addparameter(mass_action_transport_deg_ALN, 'k', peptideDegradationsALN{i}.Value) %k_deg_ALN here is equivalent to k_vac,deg,depot in the publication
+        %degradation in LN: mKRAS_LN -> null
+        deg_ALN_rxtn = addreaction(model, rxtn_name_LN_deg);
+        mass_action_transport_deg_ALN = addkineticlaw(deg_LN_rxtn, 'MassAction');
+        addparameter(mass_action_transport_deg_LN, 'k', peptideDegradationsALN{i}.Value); %k_deg_LN here is equivalent to k_vac,deg,depot in the publication
 
 
     end

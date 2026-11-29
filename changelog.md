@@ -32,3 +32,4 @@
 - Updated a model assumption so that IFN-gamma is now secreted by both CD8 and CD4 T cells when activated. 
 - Modified nomenclature for some parameters & reorganized structure for some modules (to maintain relative independence & customizability of the modules, delete redundant model elements, and allow selection of Gompertzian/logistic growth dynamic in cancer_module.m).
 - Added a script for sensitivity analysis using Morris screening method to account for non-monotonicity of the model.
+- Changed naming scheme in antigen_module and dependencies to allow for the creation of multiple antigens at once, for use in the mKRAS-VAX module. 

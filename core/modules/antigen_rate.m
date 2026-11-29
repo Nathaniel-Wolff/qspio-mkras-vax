@@ -9,7 +9,7 @@
 % Output: rate    -- string containing rate of antigen release from dying cancer cells
 
 
-function rate = antigen_rate(model,ID,cancers,P_C,nTcells)
+function rate = antigen_rate(model,ID,cancers,P_C,nTcells, name)
 
 % Parse Inputs
 P = ['P' ID];
@@ -17,7 +17,7 @@ C = cancers;
 
 % Add Antigen Concentrations to Model
 for i = 1:length(P_C)
-    param = addparameter(model,[P '_' C{i}],P_C(i).Value,'ValueUnits',P_C(i).Units, 'Notes', ['Concentration of ' P ' in ' C{i}]);
+    param = addparameter(model,[P '_' name '_' C{i}],P_C(i).Value,'ValueUnits',P_C(i).Units, 'Notes', ['Concentration of ' P ' in ' C{i}]);
     param.UserData.Source = P_C(i).Notes;
 end
 
