@@ -4,7 +4,7 @@
 %
 % Inputs: model        -- SimBiology model object with four compartments
 %         params       -- object containing model parameter Values, Units, and Notes:
-%         antigen_names
+%         antigen_names-- array of the names of antigens
 %
 % Outputs: model -- SimBiology model object with new Tcell module
 
@@ -13,7 +13,7 @@ function model = Treg_module(model,params, antigen_names)
 
 % Species Names
 species_name = 'Treg';
-antigen = 'P0';
+%antigen = 'P0';
 
 % Add Species (final names — no rename pattern)
 % Naive T cells
@@ -122,7 +122,10 @@ k_Treg_CD8_exh.UserData.Source = params.k_Treg_CD8_exh.Notes;
     k_Treg_CD8_exh.UserData.derivedFrom = params.k_Treg_CD8_exh.derivedFrom;
 
 % Antigen Default Hill Function
-p = addparameter(model,['H_' antigen],1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', ['Hill function of tumor antigen' antigen]);
+%Can be made more clean later, but here is set to same value for all ags
+for k = numel(antigen_names)
+    p = addparameter(model,['H_' antigen_names{k}], 1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', ['Hill function of tumor antigen ' antigen_names{k}]);
+end 
 
 % Add Reactions
 % Thymic output of naive T cell
@@ -282,7 +285,7 @@ for k = 1:numel(antigen_names)
     Treg_peripheral_to_central_rxtn = sprintf('V_P.Treg_%s -> V_C.Treg_%s', antigen_names{k}, antigen_names{k});
     Treg_peripheral_to_central_rxtn_rate = sprintf('q_Treg_P_out*V_P.Treg_%s', antigen_names{k});
     reaction = addreaction(model, Treg_peripheral_to_central_rxtn);
-    set(reaction,'ReactionRate','q_Treg_P_out*V_P.Treg');
+    set(reaction,'ReactionRate', Treg_peripheral_to_central_rxtn_rate);
     set(reaction,'Notes',sprintf('T cell transport out of the peripheral compartment; cells primed by %s', antigen_names{k}));
 
     % Central & tumor

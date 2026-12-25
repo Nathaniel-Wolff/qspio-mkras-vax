@@ -101,7 +101,7 @@ test_name = 'C1'; %can change later if refactored
 model = cancer_module(model, test_name, params_out,1,'Gompertzian');
 model = cancer_module(model,'C2',params_out,0); % chemotherapy-resistant clone
 % T cell Modules
-model = Treg_module(model,params_out, ordered_names); %cgd to accept antigens
+model = Treg_module(model,params_out, ordered_names); %changed to accept multiple antigens
 model = Teff_module(model,params_out,{test_name});
 % APC Module
 model = APC_module(model,params_out);
