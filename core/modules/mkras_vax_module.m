@@ -170,7 +170,7 @@ if isempty(k_APC_recruit0_SC), k_APC_recruit0_SC = addparameter(model,'k_APC_rec
 k_mAPC_death_SC = sbioselect(model,'Type','parameter','Name','k_mAPC_death_SC');
 if isempty(k_mAPC_death_SC), k_mAPC_death_SC = addparameter(model,'k_mAPC_death_SC',params.k_mAPC_death_SC.Value,'ValueUnits',params.k_mAPC_death_SC.Units); end
 
-% Antigen yield and degradation/drain for each of the mKRAS variants
+%Degradation/drain for each of the mKRAS variants
 k_G12D_deg_SC = sbioselect(model,'Type','parameter','Name','k_G12D_deg_SC');
 if isempty(k_G12D_deg_SC), k_G12D_deg_SC = addparameter(model,'k_G12D_deg_SC',params.k_G12D_deg_SC.Value,'ValueUnits',params.k_G12D_deg_SC.Units); end
 
@@ -232,9 +232,6 @@ k_GVAX_present = sbioselect(model,'Type','parameter','Name','k_GVAX_present');
 if isempty(k_GVAX_present), k_GVAX_present = addparameter(model,'k_GVAX_present',params.k_GVAX_present.Value,'ValueUnits',params.k_GVAX_present.Units); end
 set(k_GVAX_present, 'Notes', params.k_GVAX_present.Notes);
 
-
-
-
 % Get lymph node compartment for APC migration
 V_LN = sbioselect(model, 'Name', 'V_LN', 'Type', 'compartment');
 
@@ -277,13 +274,35 @@ if isempty(G13D_LN)
 end
 
 
-%creating tumor micro environment compartment (unused but maybe later)
-% V_TME = sbioselect(model, 'Name', "V_TME", 'Type', 'compartment');
-% if isempty(V_TME)
-%     V_TME = addcompartment(model, 'V_TME', 'CapacityUnits', 'liter');
-%     set(V_TME, 'Notes', 'Tumor microenvironment compartment');
-% 
-% end
+%creating tumor micro environment compartment
+V_TME = sbioselect(model, 'Name', "V_TME", 'Type', 'compartment');
+ if isempty(V_TME)
+     V_TME = addcompartment(model, 'V_TME', 'CapacityUnits', 'liter');
+     set(V_TME, 'Notes', 'Tumor microenvironment compartment');
+ 
+ end
+
+ %% -- TME Dynamics
+ % Includes several dynamics specific to a multi-antigen system in the TME.
+ % Uses First-in-Human Testing of a Mutant KRAS Vaccine for Pancreatic
+ % Cancer Interception in High-risk Cohorts for calibration
+ % 
+ % 1) Cross-Reactivity of mKRAS-specific TCR clonotypes to each antigen
+ %Avidities encoded by a bulk killing rate per each clonotype population
+ peptideNames = {'G12D','G12V','G12R','G12C','G12A','G13D'};
+
+ %creating each cross-reactive killing reactions
+
+
+
+
+
+ % 2) Whole mKRAS antigen return to ALN compartment via DCs/passive transport
+ %Positive Feedback on TC Priming from degradation of mKRAS antigen in ALN
+ %This is already in antigen_module, but that has to be turned off
+ %Depending on which antigen the patient has...assuming only one
+
+
 %% --- Subcutaneous Injection Site mKRAS Peptide Dynamics
 % Represents the degradation of individual peptides, transport of free
 % peptides into lymph nodes

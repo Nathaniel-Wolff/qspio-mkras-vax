@@ -4,6 +4,11 @@ function model = cancer_module(model, species_name, params, varargin)
 	%   model = cancer_module(model, species_name, params, ...) adds a cancer
 	%   cell species to the specified compartment and includes logistic or
 	%   Gompertzian growth, death, and vascular interactions.
+    %   ----Note: For use in the context of the mKRAS-Vax Module:
+    %   %Species name should correspond to the mKRAS Antigen:
+    %   "G12D", "G12V", "G12R", "G12C", "G12A", "G13D"
+    %   The index of the name in order sets the row of the CR matrix
+    %
 	%
 	%   Optional inputs (name-value pairs):
 	%       'initial_amount' - initial tumor burden (default: 1)
@@ -33,7 +38,9 @@ function model = cancer_module(model, species_name, params, varargin)
 		k_growth = addparameter(model, ['k_' species_name '_growth'], params.(['k_' species_name '_growth']).Value, 'ValueUnits', params.(['k_' species_name '_growth']).Units, 'ConstantValue', false, 'Notes', 'Cancer growth rate');
 		k_growth.UserData.Source = params.(['k_' species_name '_growth']).Notes;
 		k_growth.UserData.derivedFrom = params.(['k_' species_name '_growth']).derivedFrom;
-
+        
+        %Note: In mKRAS-Vax, the below rate is the baseline death rate
+        %Doesn't use cross-reactivity, which is used in rxtn below
 		k_death = addparameter(model, ['k_' species_name '_death'], params.(['k_' species_name '_death']).Value, 'ValueUnits', params.(['k_' species_name '_death']).Units, 'ConstantValue', false, 'Notes', 'Cancer death rate');
 		k_death.UserData.Source = params.(['k_' species_name '_death']).Notes;
 		k_death.UserData.derivedFrom = params.(['k_' species_name '_death']).derivedFrom;
@@ -70,6 +77,16 @@ function model = cancer_module(model, species_name, params, varargin)
 		addreaction(model, 'null -> V_T.C', 'ReactionRate', rate, 'Notes', 'Tumor cell growth');
 
 		% Add death reaction
+        %next - need to keep one death rxtn but but account for cross
+        %reactivity, basically, using multiple T cell species at once
+        %So killing rate should depend on T cell populations in TME
+        
+        %defining mass action rate law for the death reaction based on 
+        %T cell populations
+        %checking species beforehand
+        %fprintf("Internally in cancer module")
+        %s = sbioselect(model, 'Type', 'species')
+
 		addreaction(model, 'V_T.C -> V_T.C_x', 'ReactionRate', ['k_' species_name '_death*V_T.C'], 'Notes', 'Tumor cell death');
 
 		% Add vasculature only on first call
@@ -131,6 +148,8 @@ function model = cancer_module(model, species_name, params, varargin)
 
 		% Rename
 		rename(C, species_name);
+
+        %fprintf("Internal in cancer_module");
 		rename(k_growth, ['k_' species_name '_growth']);
 		rename(k_death, ['k_' species_name '_death']);
 end

@@ -4,11 +4,12 @@
 %
 % Inputs: model        -- SimBiology model object with four compartments
 %         params       -- object containing model parameter Values, Units, and Notes:
+%         antigen_names
 %
 % Outputs: model -- SimBiology model object with new Tcell module
 
 
-function model = Treg_module(model,params)
+function model = Treg_module(model,params, antigen_names)
 
 % Species Names
 species_name = 'Treg';
@@ -22,12 +23,17 @@ nCD4_P  = addspecies(model.Compartment(2),'nCD4',params.nCD4_P.Value/params.nCD4
     set(nCD4_P,'Notes',['Number of naive ' species_name ' cells in the peripheral compartment']);
 nCD4_LN = addspecies(model.Compartment(4),'nCD4',params.nCD4_LN.Value/params.nCD4_div.Value,'InitialAmountUnits','cell', 'Notes', ['Number of naive ' species_name ' cells in the lymph node']);
 % Activated T cells
-aTreg = addspecies(model.Compartment(4),'aTreg',0,'InitialAmountUnits','cell', 'Notes', ['Number of activated ' species_name ' cells in the lymph node']);
-% Mature T cells
-Treg_C = addspecies(model.Compartment(1),'Treg',0,'InitialAmountUnits','cell');
-Treg_P = addspecies(model.Compartment(2),'Treg',0,'InitialAmountUnits','cell');
-Treg_T = addspecies(model.Compartment(3),'Treg',0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the tumor compartment']);
-Treg_LN = addspecies(model.Compartment(4),'Treg',0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the lymph node compartment']);
+
+%For mKRAS, is now able to distinguish ATregs and MTregs and primed by different mkras variants
+for k = 1:numel(antigen_names)
+    aTreg = addspecies(model.Compartment(4),['aTreg_', antigen_names{k}],0,'InitialAmountUnits','cell', 'Notes', ['Number of activated ' species_name ' cells in the lymph node, primed by ' antigen_names{k}]);
+    % Mature T cells
+    Treg_C = addspecies(model.Compartment(1),['Treg_', antigen_names{k}],0,'InitialAmountUnits','cell');
+    Treg_P = addspecies(model.Compartment(2),['Treg_', antigen_names{k}],0,'InitialAmountUnits','cell');
+    Treg_T = addspecies(model.Compartment(3),['Treg_', antigen_names{k}],0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the tumor compartment, primed by', antigen_names{k}]);
+    Treg_LN = addspecies(model.Compartment(4),['Treg_', antigen_names{k}],0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the lymph node compartment, primed by', antigen_names{k}]);
+end
+
 
 % Add Hill Functions for APC/mAPC
 H_APC = 'H_APC_Treg';
@@ -156,101 +162,143 @@ reaction = addreaction(model,'V_LN.nCD4 -> V_C.nCD4');
     set(reaction,'Notes','Naive T cell exit from the lymph node');
 
 % Naive T cell activation (antigen-dependent for induced Tregs)
-reaction = addreaction(model,'V_LN.nCD4 -> null');
-    set(reaction,'ReactionRate',['(1-f_nTreg)*k_Treg_act*' H_APC '*H_' antigen '*V_LN.nCD4']);
-    set(reaction,'Notes','Naive T cell activation (antigen-dependent)');
-reaction = addreaction(model,'null -> V_LN.aTreg');
-    set(reaction,'ReactionRate',['(1-f_nTreg)*k_Treg_act*' H_APC '*H_' antigen '*V_LN.nCD4*n_CD4_clones']);
-    set(reaction,'Notes','Naive T cell activation (antigen-dependent)');
+%Updated for mKRAS, but rates remain constant for all primed groups
+
 % Constitutive activation for naturally occurring Tregs
 reaction = addreaction(model,'V_LN.nCD4 -> null');
-    set(reaction,'ReactionRate',['f_nTreg*k_Treg_act*' H_APC '*V_LN.nCD4']);
-    set(reaction,'Notes','Constitutive Treg activation (antigen-independent)');
-reaction = addreaction(model,'null -> V_LN.aTreg');
-    set(reaction,'ReactionRate',['f_nTreg*k_Treg_act*' H_APC '*V_LN.nCD4*n_CD4_clones']);
-    set(reaction,'Notes','Constitutive Treg activation (antigen-independent)');
-% Activated T cell proliferation (homeostatic, not clonal expansion)
-reaction = addreaction(model,'V_LN.aTreg -> null');
-    set(reaction,'ReactionRate','k_Treg_pro*V_LN.aTreg');
-    set(reaction,'Notes',['a' species_name ' cell proliferation']);
-reaction = addreaction(model,'null -> V_LN.Treg');
-    set(reaction,'ReactionRate','k_Treg_pro*V_LN.aTreg');
-    set(reaction,'Notes',['a' species_name ' cell proliferation']);
+set(reaction,'ReactionRate',['f_nTreg*k_Treg_act*' H_APC '*V_LN.nCD4']);
+set(reaction,'Notes','Constitutive Treg activation (antigen-independent)');
 
-% T cell Death
-reaction = addreaction(model,'V_C.Treg -> null');
-    set(reaction,'ReactionRate','k_Treg_death*V_C.Treg');
-    set(reaction,'Notes','T cell death in the central compartment');
-reaction = addreaction(model,'V_P.Treg -> null');
-    set(reaction,'ReactionRate','k_Treg_death*V_P.Treg');
-    set(reaction,'Notes','T cell death in the peripheral compartment');
-reaction = addreaction(model,'V_LN.Treg -> null');
-    set(reaction,'ReactionRate','k_Treg_death*V_LN.Treg');
-    set(reaction,'Notes','T cell death in the lymph node compartment');
-% Tumor-local homeostatic Treg death. RESTORED 2026-07-13 (see below); it had been
-% removed 2026-06-17 ("Proposal 1"), which structurally guaranteed the sign inversion
-% documented in notes/model/tcell_carrying_capacity_inversion.md.
-%
-% WHY IT HAD TO COME BACK. With no tumoral death, the only loss balancing the (strictly
-% positive) Treg influx -- trafficking q_Treg_T_in, Th->Treg conversion, apCAF-driven
-% conversion -- is the logistic term itself. So the steady state REQUIRES
-%   I + k_Treg_pro_tumor*Treg*(1 - Treg/cap) = 0   with I > 0
-% which forces the logistic factor NEGATIVE, i.e. Treg > cap. ALWAYS, for EVERY value of
-% rho_Treg_max. The pool could not sit below its own carrying capacity, so the renewal
-% reaction ran permanently as a quadratic SINK whose strength scales with
-% k_Treg_pro_tumor. Consequences, all confirmed by qsp_sim sweeps:
-%   - 4x k_Treg_pro_tumor  -> 0.804x tumoral Treg   (MORE proliferation, FEWER Tregs)
-%   - low-dose cyclophosphamide, whose whole purpose here is Treg depletion and which acts
-%     by damping this very reaction (gvax_module appends *(1 - Emax_Cy_Treg*...)), came out
-%     +23% Treg at Emax=0.9 -- damping a sink ADDS cells. The drug ran backwards.
-%   - influx sensitivity was square-rooted (dln Treg/dln influx = 0.27), so the observed
-%     nivo Treg response (2.64x) would have needed a 14.4x influx change.
-%
-% The 2026-06-17 rationale was that Treg* = cap*(1 - k_Treg_death/k_Treg_pro_tumor) is a
-% near-cancellation of two comparable anchored rates (Ki67 k_Treg_pro_tumor=0.131+/-0.073;
-% deuterium k_Treg_death=0.074+/-0.024) and was therefore scale-degenerate. That was a real
-% problem -- but it is a property of the LOGISTIC form, not of the death term. With the
-% saturating renewal below, there is no such knife-edge: the steady state stays finite,
-% positive and monotone straight through k_Treg_pro_tumor == k_Treg_death (verified by
-% sweep), because the influx regularizes it. So we get identifiability AND the right sign.
-reaction = addreaction(model,'V_T.Treg -> null');
-    set(reaction,'ReactionRate','k_Treg_death*V_T.Treg');
-    set(reaction,'Notes','Tumor-local homeostatic Treg death (restored 2026-07-13). Bounds the pool so it can sit BELOW its half-saturation density; without it the renewal reaction is forced permanently negative and inverts. Shares the k_Treg_death deuterium anchor with the circulating compartments.');
+for k = 1:numel(antigen_names)
+    reaction = addreaction(model,'V_LN.nCD4 -> null');
+        set(reaction,'ReactionRate',['(1-f_nTreg)*k_Treg_act*' H_APC '*H_' antigen_names{k} '*V_LN.nCD4']);
+        set(reaction,'Notes',sprintf('Naive T cell activation (antigen-dependent), for cells primed by %s', antigen_names{k}));
+       
+    reaction = addreaction(model,['null -> V_LN.aTreg_', antigen_names{k}]);
+        set(reaction,'ReactionRate',['(1-f_nTreg)*k_Treg_act*' H_APC '*H_' antigen_names{k} '*V_LN.nCD4*n_CD4_clones']);
+        set(reaction,'Notes', sprintf('Naive T cell activation (antigen-dependent), for cells primed by %s', antigen_names{k}));
+ 
+    % Activated T cell proliferation (homeostatic, not clonal expansion)
+    
+    prolif_rxtn_1 = sprintf('V_LN.aTreg_%s -> null', antigen_names{k});
+    prolif_rxtn_1_rate = sprintf('k_Treg_pro*V_LN.aTreg_%s', antigen_names{k});
+    reaction = addreaction(model, prolif_rxtn_1);
+        set(reaction,'ReactionRate',prolif_rxtn_1_rate);
+        set(reaction,'Notes', ...
+            sprintf('a%s_%s cell proliferation', species_name, antigen_names{k}));
+    %Reminder - no prefix on Treg refers to mature Tregs
+    prolif_rxtn_2 = sprintf('null -> V_LN.Treg_%s', antigen_names{k});
+    prolif_rxtn_2_rate = sprintf('k_Treg_pro*V_LN.aTreg_%s', antigen_names{k});
+    reaction = addreaction(model,prolif_rxtn_2);
+        set(reaction,'ReactionRate',prolif_rxtn_2_rate);
+        set(reaction,'Notes', sprintf('a%s_%s cell proliferation', species_name, antigen_names{k})); %change this note
+end
 
-% T cell clearance upon Ag clearance (only induced Tregs, not nTregs)
-reaction = addreaction(model,'V_T.Treg -> null');
-    set(reaction,'ReactionRate','(1-f_nTreg)*k_cell_clear*V_T.Treg*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
-    set(reaction,'Notes','Induced Treg clearance upon antigen clearance (nTregs persist)');
-
-% Tumor-local Treg proliferation (PDAC TME-driven)
-% Carrying capacity scales with apCAF density (Fix 2): apCAFs are the
-% dedicated Treg-inducing CAF subtype (Elyada 2019, Huang 2022). This
-% decouples Treg cap from the effector CD8 pool so that TGFb blockade
-% → fewer iCAF->apCAF conversions → apCAF ↓ → Treg cap ↓ (correct
-% direction), instead of TGFb blockade → more CD8 → higher Treg cap.
-% V_T.apCAF is a forward reference to fibroblast_module_enhanced;
-% SimBiology resolves it at simulation time.
-reaction = addreaction(model,'null -> V_T.Treg');
-    set(reaction,'ReactionRate',...
-        'k_Treg_pro_tumor*V_T.Treg/(1 + V_T.Treg/(rho_Treg_max*V_T + cell))');
-    set(reaction,'Notes','Tumor-local Treg renewal, SATURATING in density (rho_Treg_max*V_T is the half-saturation density, NOT a hard ceiling). Reformulated 2026-07-13 from the unclamped logistic, which -- with the tumoral death removed on 2026-06-17 -- was forced permanently negative and ran as a quadratic sink (see the death reaction above and notes/model/tcell_carrying_capacity_inversion.md). This form is monotone in k_Treg_pro_tumor and in influx at every density, so the Cy throttle that gvax_module appends here (*(1 - Emax_Cy_Treg*...)) now correctly REMOVES Tregs instead of adding them. The pool is bounded by k_Treg_death (restored above), not by the cap. k_Treg_pro_tumor keeps its Ki67 submodel anchor. Mechanism-specific losses remain explicit: Cy depletion (gvax_module) and post-eradication clearance (below). The apCAF-driven additive cap (rho_Treg_apCAF_extra*H_apCAF) was retired 2026-05-01; an antigen-specific induced-Treg contribution (k_apCAF_iTreg, fibroblast_module_enhanced) remains the residual apCAF→Treg coupling.');
-
-% T cell transport
-% Central & Peripheral
-reaction = addreaction(model,'V_C.Treg -> V_P.Treg');
-    set(reaction,'ReactionRate','q_Treg_P_in*V_C.Treg');
-    set(reaction,'Notes','T cell transport into the peripheral compartment');
-reaction = addreaction(model,'V_P.Treg -> V_C.Treg');
+for k = 1:numel(antigen_names)
+    %Mature T cell Death
+    %Need to be changed! fix this by changing strings and looping
+    death_rxtn_central = sprintf('V_C.Treg_%s -> null', antigen_names{k});
+    death_rxtn_1_central_rate = sprintf('k_Treg_death*V_C.Treg_%s', antigen_names{k});
+    reaction = addreaction(model, death_rxtn_central);
+    set(reaction,'ReactionRate', death_rxtn_1_central_rate);
+    set(reaction,'Notes', sprintf('T cell death in the central compartment; cells primed by %s', antigen_names{k}));
+    
+    death_rxtn_peripheral = sprintf('V_P.Treg_%s -> null', antigen_names{k});
+    death_rxtn_peripheral_rate = sprintf('k_Treg_death*V_P.Treg_%s', antigen_names{k});
+    reaction = addreaction(model, death_rxtn_peripheral);
+    set(reaction,'ReactionRate',death_rxtn_peripheral_rate);
+    set(reaction,'Notes', sprintf('T cell death in the peripheral compartment; cells primed by %s', antigen_names{k}));
+    
+    death_rxtn_ln = sprintf('V_LN.Treg_%s -> null', antigen_names{k});
+    death_rxtn_ln_rate = sprintf('k_Treg_death*V_LN.Treg_%s', antigen_names{k});
+    reaction = addreaction(model, death_rxtn_ln);
+    set(reaction,'ReactionRate', death_rxtn_ln_rate);
+    set(reaction,'Notes',sprintf('T cell death in the lymph node compartment; cells primed by %s', antigen_names{k}));
+    
+    
+    % Tumor-local homeostatic Treg death. RESTORED 2026-07-13 (see below); it had been
+    % removed 2026-06-17 ("Proposal 1"), which structurally guaranteed the sign inversion
+    % documented in notes/model/tcell_carrying_capacity_inversion.md.
+    %
+    % WHY IT HAD TO COME BACK. With no tumoral death, the only loss balancing the (strictly
+    % positive) Treg influx -- trafficking q_Treg_T_in, Th->Treg conversion, apCAF-driven
+    % conversion -- is the logistic term itself. So the steady state REQUIRES
+    %   I + k_Treg_pro_tumor*Treg*(1 - Treg/cap) = 0   with I > 0
+    % which forces the logistic factor NEGATIVE, i.e. Treg > cap. ALWAYS, for EVERY value of
+    % rho_Treg_max. The pool could not sit below its own carrying capacity, so the renewal
+    % reaction ran permanently as a quadratic SINK whose strength scales with
+    % k_Treg_pro_tumor. Consequences, all confirmed by qsp_sim sweeps:
+    %   - 4x k_Treg_pro_tumor  -> 0.804x tumoral Treg   (MORE proliferation, FEWER Tregs)
+    %   - low-dose cyclophosphamide, whose whole purpose here is Treg depletion and which acts
+    %     by damping this very reaction (gvax_module appends *(1 - Emax_Cy_Treg*...)), came out
+    %     +23% Treg at Emax=0.9 -- damping a sink ADDS cells. The drug ran backwards.
+    %   - influx sensitivity was square-rooted (dln Treg/dln influx = 0.27), so the observed
+    %     nivo Treg response (2.64x) would have needed a 14.4x influx change.
+    %
+    % The 2026-06-17 rationale was that Treg* = cap*(1 - k_Treg_death/k_Treg_pro_tumor) is a
+    % near-cancellation of two comparable anchored rates (Ki67 k_Treg_pro_tumor=0.131+/-0.073;
+    % deuterium k_Treg_death=0.074+/-0.024) and was therefore scale-degenerate. That was a real
+    % problem -- but it is a property of the LOGISTIC form, not of the death term. With the
+    % saturating renewal below, there is no such knife-edge: the steady state stays finite,
+    % positive and monotone straight through k_Treg_pro_tumor == k_Treg_death (verified by
+    % sweep), because the influx regularizes it. So we get identifiability AND the right sign.
+    %Updated for mKRAS variants
+    tumor_local_hm_Treg_death_rxtn = sprintf('V_T.Treg_%s -> null', antigen_names{k});
+    tumor_local_hm_Treg_death_rxtn_rate = sprintf('k_Treg_death*V_T.Treg_%s', antigen_names{k});
+    reaction = addreaction(model, tumor_local_hm_Treg_death_rxtn);
+    set(reaction,'ReactionRate', tumor_local_hm_Treg_death_rxtn_rate);
+    set(reaction,'Notes',sprintf('Tumor-local homeostatic Treg death (restored 2026-07-13). Bounds the pool so it can sit BELOW its half-saturation density; without it the renewal reaction is forced permanently negative and inverts. Shares the k_Treg_death deuterium anchor with the circulating compartments. For cells primed by %s', antigen_names{k} ));
+    
+    % T cell clearance upon Ag clearance (only induced Tregs, not nTregs)
+    Treg_ag_clear_rxtn = sprintf('V_T.Treg_%s -> null', antigen_names{k});
+    Treg_ag_clear_rxtn_rate = sprintf('(1-f_nTreg)*k_cell_clear*V_T.Treg_%s*(K_C2_recruit/(C_total^2 + K_C2_recruit))', antigen_names{k});
+    reaction = addreaction(model, Treg_ag_clear_rxtn);
+    set(reaction,'ReactionRate', Treg_ag_clear_rxtn_rate);
+    set(reaction,'Notes', sprintf('Induced Treg clearance upon antigen clearance (nTregs persist); cells primed by %s', antigen_names{k}));
+    
+    % Tumor-local Treg proliferation (PDAC TME-driven)
+    % Carrying capacity scales with apCAF density (Fix 2): apCAFs are the
+    % dedicated Treg-inducing CAF subtype (Elyada 2019, Huang 2022). This
+    % decouples Treg cap from the effector CD8 pool so that TGFb blockade
+    % → fewer iCAF->apCAF conversions → apCAF ↓ → Treg cap ↓ (correct
+    % direction), instead of TGFb blockade → more CD8 → higher Treg cap.
+    % V_T.apCAF is a forward reference to fibroblast_module_enhanced;
+    % SimBiology resolves it at simulation time.
+    tme_driven_Treg_prolif_rxtn = sprintf('null -> V_T.Treg_%s', antigen_names{k});
+    tme_driven_Treg_prolif_rxtn_rate = sprintf('k_Treg_pro_tumor*V_T.Treg_%s/(1 + V_T.Treg_%s/(rho_Treg_max*V_T + cell))', antigen_names{k}, antigen_names{k});
+    reaction = addreaction(model, tme_driven_Treg_prolif_rxtn);
+    set(reaction,'ReactionRate', tme_driven_Treg_prolif_rxtn_rate);
+    set(reaction,'Notes',sprintf('Tumor-local Treg renewal, SATURATING in density (rho_Treg_max*V_T is the half-saturation density, NOT a hard ceiling). Reformulated 2026-07-13 from the unclamped logistic, which -- with the tumoral death removed on 2026-06-17 -- was forced permanently negative and ran as a quadratic sink (see the death reaction above and notes/model/tcell_carrying_capacity_inversion.md). This form is monotone in k_Treg_pro_tumor and in influx at every density, so the Cy throttle that gvax_module appends here (*(1 - Emax_Cy_Treg*...)) now correctly REMOVES Tregs instead of adding them. The pool is bounded by k_Treg_death (restored above), not by the cap. k_Treg_pro_tumor keeps its Ki67 submodel anchor. Mechanism-specific losses remain explicit: Cy depletion (gvax_module) and post-eradication clearance (below). The apCAF-driven additive cap (rho_Treg_apCAF_extra*H_apCAF) was retired 2026-05-01; an antigen-specific induced-Treg contribution (k_apCAF_iTreg, fibroblast_module_enhanced) remains the residual apCAF→Treg coupling. For cells primed with %s', antigen_names{k}));
+    
+    % T cell transport
+    %Updated for mKRAS variants
+    % Central & Peripheral
+    Treg_central_to_peripheral_rxtn = sprintf('V_C.Treg_%s -> V_P.Treg_%s', antigen_names{k}, antigen_names{k});
+    Treg_central_to_peripheral_rxtn_rate = sprintf('q_Treg_P_in*V_C.Treg_%s', antigen_names{k});
+    reaction = addreaction(model, Treg_central_to_peripheral_rxtn);
+    set(reaction,'ReactionRate', Treg_central_to_peripheral_rxtn_rate);
+    set(reaction,'Notes',sprintf('T cell transport into the peripheral compartment; cells primed by %s', antigen_names{k}));
+    
+    Treg_peripheral_to_central_rxtn = sprintf('V_P.Treg_%s -> V_C.Treg_%s', antigen_names{k}, antigen_names{k});
+    Treg_peripheral_to_central_rxtn_rate = sprintf('q_Treg_P_out*V_P.Treg_%s', antigen_names{k});
+    reaction = addreaction(model, Treg_peripheral_to_central_rxtn);
     set(reaction,'ReactionRate','q_Treg_P_out*V_P.Treg');
-    set(reaction,'Notes','T cell transport out of the peripheral compartment');
-% Central & tumor
-reaction = addreaction(model,'V_C.Treg -> V_T.Treg');
-    set(reaction,'ReactionRate','q_Treg_T_in*V_T*V_C.Treg*(C_total^2/(C_total^2 + K_C2_recruit))*H_vasc');
-    set(reaction,'Notes','T cell transport into the tumor compartment');
-% Central & LN
-reaction = addreaction(model,'V_LN.Treg -> V_C.Treg');
-    set(reaction,'ReactionRate','q_Treg_LN_out*V_LN.Treg');
-    set(reaction,'Notes','T cell transport out of the lymph node compartment');
+    set(reaction,'Notes',sprintf('T cell transport out of the peripheral compartment; cells primed by %s', antigen_names{k}));
+
+    % Central & tumor
+    Treg_central_to_tumor_rxtn = sprintf('V_C.Treg_%s -> V_T.Treg_%s', antigen_names{k}, antigen_names{k});
+    Treg_central_to_tumor_rxtn_rate = sprintf('q_Treg_T_in*V_T*V_C.Treg_%s*(C_total^2/(C_total^2 + K_C2_recruit))*H_vasc', antigen_names{k});
+    reaction = addreaction(model, Treg_central_to_tumor_rxtn);
+    set(reaction,'ReactionRate', Treg_central_to_tumor_rxtn_rate);
+    set(reaction,'Notes',sprintf('T cell transport into the tumor compartment; cells primed by %s', antigen_names{k}));
+    
+    % Central & LN
+    Treg_ln_to_central_rxtn = sprintf('V_LN.Treg_%s -> V_C.Treg_%s', antigen_names{k}, antigen_names{k});
+    Treg_ln_to_central_rxtn_rate = sprintf('q_Treg_LN_out*V_LN.Treg_%s', antigen_names{k});
+    reaction = addreaction(model, Treg_ln_to_central_rxtn);
+    set(reaction,'ReactionRate', Treg_ln_to_central_rxtn_rate);
+    set(reaction,'Notes',sprintf('T cell transport out of the lymph node compartment; cells primed by %s', antigen_names{k}));
+end
 
 % Get Model Rules for Updating
 model_rules = get(model,'Rules');

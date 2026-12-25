@@ -29,10 +29,10 @@
 % Outputs: model -- SimBiology model object with new antigen module
 
 
-function model = antigen_module(model,ID,params,name, antigen)
+function model = antigen_module(model, ID, params, name, antigen)
 
 %this is a debugging line
-fprintf(['Internally in AG module - This is ID:' ID])
+%fprintf(['Internally in AG module - This is ID:' ID])
 
 % Names
 antigen_name = ['P' ID]; %doesn't refer to whole protein but each of the 6 antigens
@@ -80,15 +80,15 @@ end
 
 %was P before
 %Update - Pf now refers to concentration of unprocessed antigen in the LN
-Pf = addspecies(model.Compartment(3),sprintf('%s_Pf', name),1e-18,'InitialAmountUnits','molarity', 'Notes', sprintf('Concentration of free antigen %s in the LN compartment', name))
+Pf = addspecies(model.Compartment(3),sprintf('%s_Pf', name),1e-18,'InitialAmountUnits','molarity', 'Notes', sprintf('Concentration of free antigen %s in the LN compartment', name));
 
 %was P before
 %Update - Pe now refers to concentration of unprocessed antigen in endosomes
-Pe = addspecies(model.Compartment(5),sprintf('%s_Pe', name),1e-18,'InitialAmountUnits','molarity', 'Notes', sprintf('Concentration of unprocessed antigen %s in the APC endosomes', name))  
+Pe = addspecies(model.Compartment(5),sprintf('%s_Pe', name),1e-18,'InitialAmountUnits','molarity', 'Notes', sprintf('Concentration of unprocessed antigen %s in the APC endosomes', name)); 
 
 %Was p before
 %Note - epitope refers to processed antigen (from the whole mKRAS Pool) 
-p = addspecies(model.Compartment(5), sprintf('Epitope_%s', name), 1e-18,'InitialAmountUnits','molarity', 'Notes', sprintf('Concentration of epitope%d in the APC endosomes', name))
+p = addspecies(model.Compartment(5), sprintf('Epitope_%s', name), 1e-18,'InitialAmountUnits','molarity', 'Notes', sprintf('Concentration of epitope%d in the APC endosomes', name));
 
 % Add Parameters
 k_up = addparameter(model,'k_up',params.k_up.Value,'ValueUnits',params.k_up.Units, 'Notes', 'Rate of antigen uptake by APCs ');
@@ -136,7 +136,7 @@ k_dep = antigen_rate(model,ID,antigen.cancers,antigen.concentration,nTcells, nam
 %ie, whole protein from dying cancer cell lysate vs. SLPs
 %See Rosalia et. Al 2013​ for details
 
-%Note: in both mkras-vax and gvax, the compartments are named: 
+%Reminder Note: in both mkras-vax and gvax, the compartments are named: 
 % V_C (Central Compartment)
 % V_P (Peripheral Compartment)
 % V_T (Tumor Compartment)
@@ -147,8 +147,6 @@ k_dep = antigen_rate(model,ID,antigen.cancers,antigen.concentration,nTcells, nam
 % V_ID (Intradermal injection site compartment)
 % syn_T1_C1 (synapse compartment between T1 and C1)
 
-%free ag: sprintf('%s_Pf', name)
-%free ag endosomal: sprintf('%s_Pe', name)
 
 %Antigen Deposition from Dying Cancer Cells
 %this required correction in the naming scheme 

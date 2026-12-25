@@ -2683,7 +2683,6 @@ params.Cy_eff_50.Notes = "Half-saturation of the Cy effect compartment on tumor-
 
 % * New Section * 
 % transport into regional lymph node (axillary) and isoelectric point
-
 params.k_transport_mKRAS.Value = 0.05;
 params.k_transport_mKRAS.Units = '1/second'; %keep note of the scale here
 params.k_transport_mKRAS.Notes = 'Rate of transport of pooled peptide mKRASinto LN'; 
@@ -2875,6 +2874,34 @@ params.k_G13D_deg_ALN.Notes = 'Degradation rate of G13D vaccine antigen (ALN)';
 params.K_APC_mig_SC.Value = 1e5;
 params.K_APC_mig_SC.Units = 'cell';
 params.K_APC_mig_SC.Notes = 'Saturation constant for APC migration to lymph nodes';
+%%  mKRAS-Vax TME Dynamics Parameters
+
+%Cross-Reactivity Matrix Here, rows and columns in the same usual order
+%1:G12D, 2:G12V, 3:G12R, 4:G12C, 5:G12A, 6:G13D
+%written as matrix, initialized with guesses then saved in loop
+
+ordered_names = ["G12D", "G12V", "G12R", "G12C", "G12A", "G13D"];
+cr_matrix = [[1.0, 0.1, 0.1, 0.1, 0.1, 0.1];
+    [0.1, 1.0, 0.1, 0.1, 0.1, 0.1];
+    [0.1, 0.1, 1.0, 0.1, 0.1, 0.1];
+    [0.1, 0.1, 0.1, 1.0, 0.1, 0.1];
+    [0.1, 0.1, 0.1, 0.1, 1.0, 0.1];
+    [0.1, 0.1, 0.1, 0.1, 0.1, 1.0]];
+%Storing the mKRAS cross-reactivity matrix as single parameters
+[cr_r, cr_c] = size(cr_matrix);
+% Store each cross-reactivity coefficient as an individual parameter.
+%Form is primed peptide_tumor cell peptide
+for rowIndex = 1:cr_r
+    for columnIndex = 1:cr_c
+        parameterName = sprintf('cr_%s_%s', ordered_names(rowIndex), ordered_names(columnIndex));
+        params.(parameterName).Value = cr_matrix(rowIndex, columnIndex);
+        params.(parameterName).Units = 'dimensionless';
+        params.(parameterName).Notes = 'mKRAS antigen cross-reactivity coefficient';
+    end
+end
+
+
+
 
 
 
