@@ -95,14 +95,14 @@ set(config.SolverOptions, 'AbsoluteToleranceScaling', false);
 %Cancer Name = mKRAS mutation (assuming only one clone per tumor) 
 ordered_names = ["G12D", "G12V", "G12R", "G12C", "G12A", "G13D"];
 which_mutation = "C12D";
-test_name = 'C1'; %can change later if refactored
+test_name_cancer = 'C1'; %can change later if refactored
 
 
-model = cancer_module(model, test_name, params_out,1,'Gompertzian');
+model = cancer_module(model, test_name_cancer, params_out,1,'Gompertzian');
 model = cancer_module(model,'C2',params_out,0); % chemotherapy-resistant clone
 % T cell Modules
 model = Treg_module(model,params_out, ordered_names); %changed to accept multiple antigens
-model = Teff_module(model,params_out,{test_name});
+model = Teff_module(model,params_out,{test_name_cancer}, ordered_names); %changed to accept multiple antigens
 % APC Module
 model = APC_module(model,params_out);
 % Antigen Modules
@@ -120,14 +120,14 @@ model = APC_module(model,params_out);
 
 %creating antigen IDs for each of the 6 mKRAS-VAX Ags
 %order is G12D, G12V, G12R, G12C, G12A, G13D
-antigenCP = create_antigen({test_name},[5.4e-13],'antigenID',0);
-antigenG12D = create_antigen({test_name},[5.4e-13],'antigenID',1); 
-antigenG12V = create_antigen({test_name},[5.4e-13],'antigenID',1);
-antigenG12R = create_antigen({test_name},[5.4e-13],'antigenID',1);
-antigenG12C = create_antigen({test_name},[5.4e-13],'antigenID',1);
-antigenG12A = create_antigen({test_name},[5.4e-13],'antigenID',1);
-antigenG13D = create_antigen({test_name},[5.4e-13],'antigenID',1);
-antigenWholemKRAS = create_antigen({test_name},[5.4e-13],'antigenID',1);
+antigenCP = create_antigen({test_name_cancer},[5.4e-13],'antigenID',0);
+antigenG12D = create_antigen({test_name_cancer},[5.4e-13],'antigenID',1); 
+antigenG12V = create_antigen({test_name_cancer},[5.4e-13],'antigenID',1);
+antigenG12R = create_antigen({test_name_cancer},[5.4e-13],'antigenID',1);
+antigenG12C = create_antigen({test_name_cancer},[5.4e-13],'antigenID',1);
+antigenG12A = create_antigen({test_name_cancer},[5.4e-13],'antigenID',1);
+antigenG13D = create_antigen({test_name_cancer},[5.4e-13],'antigenID',1);
+antigenWholemKRAS = create_antigen({test_name_cancer},[5.4e-13],'antigenID',1);
 
 %running antigen module on all above (needs to be vectorized later)
 model = antigen_module(model,'1',params_out,'antigenG12D', antigenG12D);
@@ -145,15 +145,15 @@ model = antigen_module(model,'1',params_out,'antigenWholemKRAS', antigenWholemKR
 params_aPD1    = pk_parameters('nivolumab');
 model = pk_module(model,'aPD1',params_aPD1);
 % Checkpoint Modules
-model = checkpoint_module(model,params_out,'CD8',test_name);
+model = checkpoint_module(model,params_out,'CD8',test_name_cancer);
 %model = checkpoint_module(model,params_out,'CD8','C2');
 model = checkpoint_module(model,params_out,'CD8','APC');
 
 % QSPIO-HCC Modules
 model = Th_module(model,params_out);
 model = cytokine_tcell_module(model, params_out);  % Centralized T-cell cytokine reactions (IL2, IFNg, TGFb)
-model = MDSC_module(model,params_out,{test_name});
-model = macrophage_module(model,params_out,{test_name});
+model = MDSC_module(model,params_out,{test_name_cancer});
+model = macrophage_module(model,params_out,{test_name_cancer});
 % Fibroblast Module
 model = fibroblast_module_enhanced(model,params_out);
 
@@ -174,7 +174,7 @@ reactionTable = table( ...
     'VariableNames', {'Name', 'Reaction', 'Notes'});
 %disp(reactionTable)
 
-model.Species;
+%model.Species;
 
 
 %% Baseline Populations

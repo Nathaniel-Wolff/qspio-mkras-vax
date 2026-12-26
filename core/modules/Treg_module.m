@@ -28,17 +28,20 @@ nCD4_LN = addspecies(model.Compartment(4),'nCD4',params.nCD4_LN.Value/params.nCD
 for k = 1:numel(antigen_names)
     aTreg = addspecies(model.Compartment(4),['aTreg_', antigen_names{k}],0,'InitialAmountUnits','cell', 'Notes', ['Number of activated ' species_name ' cells in the lymph node, primed by ' antigen_names{k}]);
     % Mature T cells
-    Treg_C = addspecies(model.Compartment(1),['Treg_', antigen_names{k}],0,'InitialAmountUnits','cell');
-    Treg_P = addspecies(model.Compartment(2),['Treg_', antigen_names{k}],0,'InitialAmountUnits','cell');
-    Treg_T = addspecies(model.Compartment(3),['Treg_', antigen_names{k}],0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the tumor compartment, primed by', antigen_names{k}]);
-    Treg_LN = addspecies(model.Compartment(4),['Treg_', antigen_names{k}],0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the lymph node compartment, primed by', antigen_names{k}]);
+    Treg_C = addspecies(model.Compartment(1),['Treg_', antigen_names{k}],0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the central compartment, primed by ', antigen_names{k}]);
+    Treg_P = addspecies(model.Compartment(2),['Treg_', antigen_names{k}],0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the peripheral compartment, primed by ', antigen_names{k}]);
+    Treg_T = addspecies(model.Compartment(3),['Treg_', antigen_names{k}],0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the tumor compartment, primed by ', antigen_names{k}]);
+    Treg_LN = addspecies(model.Compartment(4),['Treg_', antigen_names{k}],0,'InitialAmountUnits','cell', 'Notes', ['Number of ' species_name ' cells in the lymph node compartment, primed by ', antigen_names{k}]);
 end
 
 
 % Add Hill Functions for APC/mAPC
 H_APC = 'H_APC_Treg';
+% Corrected 12-25-26: Forming total Tregs over all antigens here
+%Referred to by same name in Teff module
 % Add Treg Variable
-addrule(model,'Tregs_ = V_T.Treg','repeatedAssignment');
+Treg_sum_expr = strjoin(cellfun(@(a) ['V_T.Treg_', a], antigen_names, 'UniformOutput', false), ' + ');
+addrule(model, ['Tregs_ = ', Treg_sum_expr], 'repeatedAssignment');
 
 % Add Parameters (final names — no rename pattern)
 div_Treg = addparameter(model,'div_Treg',params.nCD4_div.Value,'ValueUnits',params.nCD4_div.Units, 'Notes', 'T Cell Diversity ');
@@ -123,6 +126,8 @@ k_Treg_CD8_exh.UserData.Source = params.k_Treg_CD8_exh.Notes;
 
 % Antigen Default Hill Function
 %Can be made more clean later, but here is set to same value for all ags
+%Needs to be researched to determine maximal effect for each ag
+%Could be supplied as user known info 
 for k = numel(antigen_names)
     p = addparameter(model,['H_' antigen_names{k}], 1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', ['Hill function of tumor antigen ' antigen_names{k}]);
 end 
@@ -164,15 +169,20 @@ reaction = addreaction(model,'V_LN.nCD4 -> V_C.nCD4');
     set(reaction,'ReactionRate','q_nCD4_LN_out*V_LN.nCD4');
     set(reaction,'Notes','Naive T cell exit from the lymph node');
 
-% Naive T cell activation (antigen-dependent for induced Tregs)
-%Updated for mKRAS, but rates remain constant for all primed groups
-
-% Constitutive activation for naturally occurring Tregs
-reaction = addreaction(model,'V_LN.nCD4 -> null');
-set(reaction,'ReactionRate',['f_nTreg*k_Treg_act*' H_APC '*V_LN.nCD4']);
-set(reaction,'Notes','Constitutive Treg activation (antigen-independent)');
+ % Constitutive activation for naturally occurring Tregs
+ %Simply bookkeping losses of nCD4s in the LN due to activation
+ reaction = addreaction(model,'V_LN.nCD4 -> null');
+ set(reaction,'ReactionRate',['f_nTreg*k_Treg_act*' H_APC '*V_LN.nCD4']);
+ set(reaction,'Notes','Constitutive Treg activation (antigen-independent)');
 
 for k = 1:numel(antigen_names)
+    % Naive T cell activation (antigen-dependent for induced Tregs)
+    %Updated for mKRAS, but rates remain constant for all primed groups
+    %this may need to be changed later to account for differences in
+    %activation per antigen. Can require different parameters. 
+    %See notes in Hill function above. 
+
+    %antigen dependent activation for naturally occuring Tregs 
     reaction = addreaction(model,'V_LN.nCD4 -> null');
         set(reaction,'ReactionRate',['(1-f_nTreg)*k_Treg_act*' H_APC '*H_' antigen_names{k} '*V_LN.nCD4']);
         set(reaction,'Notes',sprintf('Naive T cell activation (antigen-dependent), for cells primed by %s', antigen_names{k}));

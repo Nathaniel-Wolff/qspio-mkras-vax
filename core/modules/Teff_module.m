@@ -207,11 +207,36 @@ addrule(model,'H_vasc = vasc_ratio^n_vasc/(1 + vasc_ratio^n_vasc)','repeatedAssi
 
 % k_Treg_CD8_exh is already in the model (created by Treg_module)
 
+% Added 12-25-2026
+%Total Mature CD8 (not pex or exh) over all antigens
+cd8SumTerms = arrayfun(@(idx) sprintf('V_T.CD8_%s', antigen_names{idx}), ...
+    1:numel(antigen_names), 'UniformOutput', false);
+cd8_sum_expr = strjoin(cd8SumTerms, ' + ');
+addparameter(model,'CD8_total',0,'ValueUnits','cell','ConstantValue',false);
+addrule(model,['CD8_total = ' cd8_sum_expr],'repeatedAssignment');
+
+%Total CD8 in tumor (including pex, exh)
+allTerms = arrayfun(@(idx) sprintf('V_T.CD8_%s + V_T.CD8_pex_%s + V_T.CD8_exh_%s', ...
+    antigen_names{idx}, antigen_names{idx}, antigen_names{idx}), ...
+    1:numel(antigen_names), 'UniformOutput', false);
+cd8_all_expr = strjoin(allTerms, ' + ');
+addparameter(model,'CD8_tumor_all_',0,'ValueUnits','cell','ConstantValue',false);
+addrule(model,['CD8_tumor_all_ = ' cd8_all_expr],'repeatedAssignment');
+
+% Total Progenitor Exhaustion count over all ag clones
+%Used to avoid overrunning capacity set by density and tumor compartment vol
+pexSumTerms = arrayfun(@(idx) sprintf('V_T.CD8_pex_%s', antigen_names{idx}), ...
+    1:numel(antigen_names), 'UniformOutput', false);
+pex_sum_expr = strjoin(pexSumTerms, ' + ');
+
+addparameter(model,'CD8_pex_total',0,'ValueUnits','cell','ConstantValue',false);
+addrule(model,['CD8_pex_total = ' pex_sum_expr],'repeatedAssignment');
+
 % Antigen Default Hill Function
 % Can be made more clean later like in Treg
-for k = numel(antigen_names)
-    p = addparameter(model,['H_' antigen_names{k}], 1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', ['Hill function of tumor antigen ' antigen_names{k}]);
-end 
+%for k = numel(antigen_names)
+    %p = addparameter(model,['H_' antigen_names{k}], 1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', ['Hill function of tumor antigen ' antigen_names{k}]);
+%end 
 
 % Add Reactions
 % Thymic output of naive T cell
@@ -259,24 +284,40 @@ reaction = addreaction(model,'null -> V_LN.aCD8');
     set(reaction,'ReactionRate',['k_T_activation_per_APC*V_LN.mcDC1*H_' antigen '*V_LN.nCD8*H_CD4_help*n_CD8_clones']);
     set(reaction,'Notes','Naive CD8 -> activated CD8 commitment (x clone diversity). Clonal EXPANSION is carried solely by the 2^N_aT proliferation cascade below (N_aT = N_div_base + N_div_costim*H_CD28 + N_IL2_CD8*IL2hill, Marchingo 2014). The former *n_T_expansion_burst fold-factor here double-counted that expansion (audit V12; the Butz1998 submodel forward model itself sums log2(burst)+N_aT) and was removed.');
 for k = numel(antigen_names)  
+    % Activated T cell death? Check w Chase...rate constants seem wrong
+    a_CD8_death_rxtn = sprintf('V_LN.aCD8_%s -> null', antigen_names{k});
+    a_CD8_death_rxtn_rate = sprintf('k_CD8_pro/N_aT*V_LN.aCD8_%s', antigen_names{k});
+    reaction = addreaction(model, a_CD8_death_rxtn);
+    set(reaction,'ReactionRate', a_CD8_death_rxtn_rate);
+    set(reaction,'Notes', sprintf('a %s cell death; cells primed by %s', species_name, antigen_names{k}));
+    
     % Activated T cell proliferation
-    reaction = addreaction(model,'V_LN.aCD8 -> null');
-        set(reaction,'ReactionRate','k_CD8_pro/N_aT*V_LN.aCD8');
-        set(reaction,'Notes',['a' species_name ' cell proliferation']);
-    reaction = addreaction(model,'null -> V_LN.CD8');
-        set(reaction,'ReactionRate','k_CD8_pro/N_aT*2^(N_aT)*V_LN.aCD8');
-        set(reaction,'Notes',['a' species_name ' cell proliferation']);
+    a_CD8_prolif_rxtn = sprintf('null -> V_LN.CD8_%s', antigen_names{k});
+    a_CD8_prolif_rxtn_rate  = sprintf('k_CD8_pro/N_aT*2^(N_aT)*V_LN.aCD8_%s', antigen_names{k});
+    reaction = addreaction(model, a_CD8_prolif_rxtn);
+    set(reaction,'ReactionRate', a_CD8_prolif_rxtn_rate);
+    set(reaction,'Notes', sprintf('%s cell proliferation; cells primed by %s', species_name, antigen_names{k}));
+    
     
     % T cell Death
-    reaction = addreaction(model,'V_C.CD8 -> null');
-        set(reaction,'ReactionRate','k_CD8_death*V_C.CD8');
-        set(reaction,'Notes','T cell death in the central compartment');
-    reaction = addreaction(model,'V_P.CD8 -> null');
-        set(reaction,'ReactionRate','k_CD8_death*V_P.CD8');
-        set(reaction,'Notes','T cell death in the peripheral compartment');
-    reaction = addreaction(model,'V_LN.CD8 -> null');
-        set(reaction,'ReactionRate','k_CD8_death*V_LN.CD8');
-        set(reaction,'Notes','T cell death in the lymph node compartment');
+    CD8_death_rxtn_central = sprintf('V_C.CD8_%s -> null', antigen_names{k});
+    CD8_death_rxtn_central_rate = sprintf('k_CD8_death*V_C.CD8_%s', antigen_names{k});
+    reaction = addreaction(model, CD8_death_rxtn_central);
+    set(reaction,'ReactionRate', CD8_death_rxtn_central_rate);
+    set(reaction,'Notes',sprintf('T cell death in the central compartment; cells primed by %s', antigen_names{k}) );
+    
+    CD8_death_rxtn_peripheral = sprintf('V_P.CD8_%s -> null', antigen_names{k});
+    CD8_death_rxtn_peripheral_rate = sprintf('k_CD8_death*V_P.CD8_%s', antigen_names{k});
+    reaction = addreaction(model, CD8_death_rxtn_peripheral);
+    set(reaction,'ReactionRate', CD8_death_rxtn_peripheral_rate);
+    set(reaction,'Notes',sprintf('T cell death in the peripheral compartment; cells primed by %s', antigen_names{k}) );
+
+    CD8_death_rxtn_ln = sprintf('V_LN.CD8_%s -> null', antigen_names{k});
+    CD8_death_rxtn_ln_rate = sprintf('k_CD8_death*V_LN.CD8_%s', antigen_names{k});
+    reaction = addreaction(model, CD8_death_rxtn_ln);
+    set(reaction,'ReactionRate', CD8_death_rxtn_ln_rate);
+    set(reaction,'Notes',sprintf('T cell death in the lymph node compartment; cells primed by %s', antigen_names{k}) );
+
     % NOTE (2026-06-22, in-tumor restructure): tumoral CD8 linear death is RESTORED
     % (it was removed 2026-06-18 to make the cap bind). The June removal was a numerical
     % convenience, not biology: death and exhaustion are distinct fates (a live effector
@@ -310,17 +351,23 @@ for k = numel(antigen_names)
     % PD-1+ TIL proliferate readily (Ki67+); PD-1 suppresses killing, not division.
     % Post-antigen-clearance, the k_cell_clear × K_C2_recruit/(C^2+K_C2_recruit)
     % route drains V_T.CD8 — that, not H_P1, is the correct healthy-state attractor.
-    reaction = addreaction(model,'null -> V_T.CD8');
-        set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8/(1 + V_T.CD8/(rho_CD8_max*V_T + cell))');
-        set(reaction,'Notes','Tumor-local CD8 proliferation, SATURATING in density (Blessin-anchored k_pro; rho_CD8_max*V_T is the half-saturation density, NOT a hard ceiling). Reformulated 2026-07-13 from the logistic k_pro*CD8*(1 - CD8/cap): see notes/model/tcell_carrying_capacity_inversion.md. The logistic has no max(0,.) clamp, so once GVAX drove CD8 past the cap the "proliferation" reaction ran as a QUADRATIC SINK whose strength scaled with k_pro -- raising CD8 proliferation destroyed CD8 (4x k_CD8_T_pro -> 0.775x CD8), and influx sensitivity was crushed to a square root. The pools sit AT the cap boundary (d21 CD8/cap ~1.1 at the submodel-anchored theta), so the sign flipped exactly where the model lives. The saturating form is monotone in k_pro and in influx at every density, so behaviour no longer depends on which side of the cap a draw lands. The pool is bounded by k_CD8_death (restored 2026-06-22), not by the cap. Influx/turnover sets the level -- as this comment always claimed, but which the logistic did not deliver.');
+    CD8_tumor_local_prolif_rxtn = sprintf('null -> V_T.CD8_%s', antigen_names{k});
+    CD8_tumor_local_prolif_rxtn_rate = sprintf('k_CD8_T_pro*V_T.CD8_%s/(1 + V_T.CD8_%s/(rho_CD8_max*V_T + cell))', antigen_names{k}, antigen_names{k});
+    reaction = addreaction(model, CD8_tumor_local_prolif_rxtn);
+    set(reaction,'ReactionRate', CD8_tumor_local_prolif_rxtn_rate);
+    set(reaction,'Notes',sprintf('Tumor-local CD8 proliferation, SATURATING in density (Blessin-anchored k_pro; rho_CD8_max*V_T is the half-saturation density, NOT a hard ceiling). Reformulated 2026-07-13 from the logistic k_pro*CD8*(1 - CD8/cap): see notes/model/tcell_carrying_capacity_inversion.md. The logistic has no max(0,.) clamp, so once GVAX drove CD8 past the cap the "proliferation" reaction ran as a QUADRATIC SINK whose strength scaled with k_pro -- raising CD8 proliferation destroyed CD8 (4x k_CD8_T_pro -> 0.775x CD8), and influx sensitivity was crushed to a square root. The pools sit AT the cap boundary (d21 CD8/cap ~1.1 at the submodel-anchored theta), so the sign flipped exactly where the model lives. The saturating form is monotone in k_pro and in influx at every density, so behaviour no longer depends on which side of the cap a draw lands. The pool is bounded by k_CD8_death (restored 2026-06-22), not by the cap. Influx/turnover sets the level -- as this comment always claimed, but which the logistic did not deliver. Cells primed by %s', antigen_names{k}));
+    
     % Tumor-local CD8 homeostatic death (RESTORED 2026-06-22 in-tumor restructure).
     % Ordinary effector apoptosis/AICD, distinct from exhaustion (which is a separate
     % fate routing to CD8_pex/CD8_exh). Mirrors the circulating-compartment CD8 death
     % (V_C/V_P/V_LN) and shares the k_CD8_death De Boer & Perelson 1995 anchor. This is
     % the +k_CD8_death term in the influx/turnover balance that sets the in-tumor level.
-    reaction = addreaction(model,'V_T.CD8 -> null');
-        set(reaction,'ReactionRate','k_CD8_death*V_T.CD8*(1 + V_T.CD8/(rho_CD8_crowd*V_T + cell))');
-        set(reaction,'Notes','Tumor-local homeostatic CD8 death with a density-dependent CROWDING term (V3 stabilizer, 2026-07-17). Linear apoptosis/AICD k_CD8_death*CD8 plus a quadratic crowding death k_CD8_death*CD8^2/(rho_CD8_crowd*V_T) representing cytokine/nutrient competition (per-cell survival drops as local CD8 density rises). The crowding term is NOT meant to lower the target CD8 level -- it removes the near-critical runaway. With linear birth vs linear death the in-tumor CD8 balance sits at a bifurcation (below it CD8 collapses, above it the coupled tumour/immune loop diverges to NaN; ~30% of prior draws blow up and the ~62 cells/mm^2 target lives on that edge). The C^2 death bounds the high-density branch, converting the explode side into a finite steady state so the high-density regime becomes reachable. Crowding equals the linear death at density = rho_CD8_crowd (2e7 cell/mL ~ 220 cells/mm^2), ~28% extra death at the target. Distinct from exhaustion routing.');
+    CD8_tumor_local_hm_death_rxtn = sprintf('V_T.CD8_%s -> null', antigen_names{k});
+    CD8_tumor_local_hm_death_rxtn_rate = sprintf('k_CD8_death*V_T.CD8_%s*(1 + V_T.CD8_%s/(rho_CD8_crowd*V_T + cell))', antigen_names{k}, antigen_names{k});
+    reaction = addreaction(model, CD8_tumor_local_hm_death_rxtn);
+    set(reaction,'ReactionRate', CD8_tumor_local_hm_death_rxtn_rate);
+    set(reaction,'Notes',sprintf('Tumor-local homeostatic CD8 death with a density-dependent CROWDING term (V3 stabilizer, 2026-07-17). Linear apoptosis/AICD k_CD8_death*CD8 plus a quadratic crowding death k_CD8_death*CD8^2/(rho_CD8_crowd*V_T) representing cytokine/nutrient competition (per-cell survival drops as local CD8 density rises). The crowding term is NOT meant to lower the target CD8 level -- it removes the near-critical runaway. With linear birth vs linear death the in-tumor CD8 balance sits at a bifurcation (below it CD8 collapses, above it the coupled tumour/immune loop diverges to NaN; ~30% of prior draws blow up and the ~62 cells/mm^2 target lives on that edge). The C^2 death bounds the high-density branch, converting the explode side into a finite steady state so the high-density regime becomes reachable. Crowding equals the linear death at density = rho_CD8_crowd (2e7 cell/mL ~ 220 cells/mm^2), ~28% extra death at the target. Distinct from exhaustion routing. Cells primed by %s', antigen_names{k}));
+    
     % k_CD8_seed REMOVED 2026-07-13. A cancer-gated constitutive CD8 homing flux was added here in
     % v24 (732b9f6) to stop ~1/3 of virtual patients collapsing to an unphysical ~0 CD8 -- V_T.CD8=0
     % is a fixed point of the proportional effector+Tpex cascade, and draws with k_CD8_T_pro below
@@ -339,33 +386,49 @@ for k = numel(antigen_names)
     % should *replace*, not add to, the PDL1-independent baseline as PD-1:PDL1
     % engagement increases. (Inverse of the proliferation-side reasoning at lines
     % 204-207 above, where gating by (1-H_PD1_C1) would *cause* double-counting.)
-    reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_pex');
-        set(reaction,'ReactionRate','k_CD8_basal_exh*V_T.CD8*C_total/(C_total+K_C_exh+cell)*(1-H_PD1_C1)*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
-        set(reaction,'Notes','Baseline T cell exhaustion from chronic antigen exposure (PDL1-indep; gated by 1-H_PD1_C1 to avoid double-counting with route 4 below). Gateway: enters the progenitor-exhausted (Tpex) reservoir, not terminal.');
+    
+    %Update 12-25-2026: Updated max Tpex density rule to be per total CD8
+    %populations over all ags to not exceed the ceiling per population
+    baseline_CD8_exhaustion_rxtn = sprintf('V_T.CD8_%s -> V_T.CD8_pex_%s', antigen_names{k}, antigen_names{k});
+    baseline_CD8_exhaustion_rxtn_rate = sprintf('k_CD8_basal_exh*V_T.CD8_%s*C_total/(C_total+K_C_exh+cell)*(1-H_PD1_C1)*(1 - CD8_pex_total/(rho_pex_max*V_T + cell))', antigen_names{k});
+    reaction = addreaction(model, baseline_CD8_exhaustion_rxtn);
+    set(reaction,'ReactionRate', baseline_CD8_exhaustion_rxtn_rate);
+    set(reaction,'Notes',sprintf('Baseline T cell exhaustion from chronic antigen exposure (PDL1-indep; gated by 1-H_PD1_C1 to avoid double-counting with route 4 below). Gateway: enters the progenitor-exhausted (Tpex) reservoir, not terminal. Cells primed by %s', antigen_names{k}));
     
     % T cell clearance upon Ag clearance
-    reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
-        set(reaction,'ReactionRate','k_cell_clear*V_T.CD8*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
-        set(reaction,'Notes','T cell clearance upon antigen clearance');
-    
+    CD8_clear_ag_rxtn = sprintf('V_T.CD8_%s -> V_T.CD8_exh_%s', antigen_names{k}, antigen_names{k});
+    CD8_clear_ag_rxtn_rate = sprintf('k_cell_clear*V_T.CD8_%s*(K_C2_recruit/(C_total^2 + K_C2_recruit))', antigen_names{k});
+    reaction = addreaction(model, CD8_clear_ag_rxtn);
+    set(reaction,'ReactionRate', CD8_clear_ag_rxtn_rate);
+    set(reaction,'Notes',sprintf('T cell clearance upon antigen clearance. Cells primed by %s', antigen_names{k}));
+
     % T cell exhaustion from Treg (Treg-mediated suppression -> exhausted phenotype)
-    reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_pex');
-        set(reaction,'ReactionRate','k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
-        set(reaction,'Notes','T cell exhaustion from Tregs (gateway: enters Tpex reservoir)');
+    CD8_exh_Treg_rxtn = sprintf('V_T.CD8_%s -> V_T.CD8_pex_%s', antigen_names{k}, antigen_names{k});
+    CD8_exh_Treg_rxtn_rate = sprintf('k_Treg_CD8_exh*V_T.CD8_%s*Tregs_/(CD8_tumor_all_+Tregs_+cell)*(1 - CD8_pex_total/(rho_pex_max*V_T + cell))', antigen_names{k});
+    reaction = addreaction(model, CD8_exh_Treg_rxtn);
+    set(reaction,'ReactionRate', CD8_exh_Treg_rxtn_rate);
+    set(reaction,'Notes',sprintf('T cell exhaustion from Tregs (gateway: enters Tpex reservoir); cells primed by %s', antigen_names{k}));
+
     % T cell exhaustion from cancer (PD-1/PD-L1 mediated)
-    reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_pex');
-        set(reaction,'ReactionRate','k_C_CD8_exh*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
-        set(reaction,'Notes','T cell exhaustion from cancer (PD-1 mediated; gateway: enters Tpex reservoir)');
+    CD8_exh_cancer_rxtn = sprintf('V_T.CD8_%s -> V_T.CD8_pex_%s', antigen_names{k}, antigen_names{k});
+    CD8_exh_cancer_rxtn_rate = sprintf('k_C_CD8_exh*V_T.CD8_%s*C_total/(C_total+CD8_tumor_all_+cell)*H_PD1_C1*(1 - CD8_pex_total/(rho_pex_max*V_T + cell))', antigen_names{k});
+    reaction = addreaction(model, CD8_exh_cancer_rxtn);
+    set(reaction,'ReactionRate', CD8_exh_cancer_rxtn_rate);
+    set(reaction,'Notes',sprintf('T cell exhaustion from cancer (PD-1 mediated; gateway: enters Tpex reservoir); cells primed by %s', antigen_names{k}));
+
     % T cell exhaustion from ECM (desmoplasia-induced)
-    reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_pex');
-        set(reaction,'ReactionRate','k_stiff_CD8_exh*V_T.CD8*H_stiff_Texh*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
-        set(reaction,'Notes','T cell exhaustion from ECM (gateway: enters Tpex reservoir)');
-    
+    CD8_exh_ECM_rxtn = sprintf('V_T.CD8_%s -> V_T.CD8_pex_%s', antigen_names{k}, antigen_names{k});
+    CD8_exh_ECM_rxtn_rate = sprintf('k_stiff_CD8_exh*V_T.CD8_%s*H_stiff_Texh*(1 - CD8_pex_total/(rho_pex_max*V_T + cell))', antigen_names{k});
+    reaction = addreaction(model, CD8_exh_ECM_rxtn);
+    set(reaction,'ReactionRate', CD8_exh_ECM_rxtn_rate);
+    set(reaction,'Notes',sprintf('T cell exhaustion from ECM (gateway: enters Tpex reservoir); cells primed by %s', antigen_names{k}));
     % Terminal exhausted T cell death (prevents indefinite accumulation)
-    reaction = addreaction(model,'V_T.CD8_exh -> null');
-        set(reaction,'ReactionRate','k_CD8_exh_death*V_T.CD8_exh');
-        set(reaction,'Notes','Death of terminally exhausted CD8 T cells');
-    
+    CD8_exh_death_rxtn = sprintf('V_T.CD8_exh_%s -> null', antigen_names{k});
+    CD8_exh_death_rxtn_rate = sprintf('k_CD8_exh_death*V_T.CD8_exh_%s', antigen_names{k});
+    reaction = addreaction(model, CD8_exh_death_rxtn);
+    set(reaction,'ReactionRate', CD8_exh_death_rxtn_rate);
+    set(reaction,'Notes',sprintf('Death of terminally exhausted CD8 T cells; cells primed by %s', antigen_names{k}));
+
     % --- Progenitor-exhausted (Tpex) reservoir dynamics (INFLOW-SOURCED topology) ---
     % Effector CD8 exhaust into V_T.CD8_pex (the four exhaustion routes above, each now
     % niche-capped by (1 - CD8_pex/(rho_pex_max*V_T))), which differentiates to terminal
@@ -383,21 +446,30 @@ for k = numel(antigen_names)
     % reservoir reflux floor (verified in /tmp/pex_loop_toy.py: effector smooth vs k_pro,
     % no knife-edge). See notes + feedback_misses_are_formulation_not_priors.
     % Tpex -> terminal exhausted differentiation
-    reaction = addreaction(model,'V_T.CD8_pex -> V_T.CD8_exh');
-        set(reaction,'ReactionRate','k_pex_diff*V_T.CD8_pex');
-        set(reaction,'Notes','Differentiation of progenitor-exhausted (Tpex) to terminal exhausted CD8');
+    CD8_pex_diff_rxtn = sprintf('V_T.CD8_pex_%s -> V_T.CD8_exh_%s', antigen_names{k}, antigen_names{k});
+    CD8_pex_diff_rxtn_rate = sprintf('k_pex_diff*V_T.CD8_pex_%s', antigen_names{k});
+    reaction = addreaction(model, CD8_pex_diff_rxtn);
+    set(reaction,'ReactionRate', CD8_pex_diff_rxtn_rate);
+    set(reaction,'Notes',sprintf('Differentiation of progenitor-exhausted (Tpex) to terminal exhausted CD8; cells primed by %s', antigen_names{k}));
+
     % Tpex death (slower than terminal; Miller 2019 Fig 3f progenitor ~0.4x terminal)
-    reaction = addreaction(model,'V_T.CD8_pex -> null');
-        set(reaction,'ReactionRate','k_pex_death*V_T.CD8_pex');
-        set(reaction,'Notes','Death of progenitor-exhausted (Tpex) CD8 (~0.4x terminal, Miller 2019)');
+    CD8_pex_death_rxtn = sprintf('V_T.CD8_pex_%s -> null', antigen_names{k});
+    CD8_pex_death_rxtn_rate = sprintf('k_pex_death*V_T.CD8_pex_%s', antigen_names{k});
+    reaction = addreaction(model, CD8_pex_death_rxtn);
+    set(reaction,'ReactionRate', CD8_pex_death_rxtn_rate);
+    set(reaction,'Notes',sprintf('Death of progenitor-exhausted (Tpex) CD8 (~0.4x terminal, Miller 2019); cells primed by %s', antigen_names{k}));
+
     % Constitutive (therapy-independent) Tpex -> effector reflux: stem-like progenitors
     % homeostatically replenish the functional effector pool even without checkpoint
     % blockade (Siddiqui 2019). Bounded by the effector carrying cap (rho_CD8_max in the
     % proliferation reaction), so it cannot run away. The anti-PD-1 k_reinvig arm above
     % boosts this same progenitor->effector transition under therapy.
-    reaction = addreaction(model,'V_T.CD8_pex -> V_T.CD8');
-        set(reaction,'ReactionRate','k_pex_reflux*V_T.CD8_pex');
-        set(reaction,'Notes','Constitutive Tpex -> effector reflux (homeostatic stem-like replenishment of functional CD8)');
+    CD8_pex_reflux_rxtn = sprintf('V_T.CD8_pex_%s -> V_T.CD8_%s', antigen_names{k}, antigen_names{k});
+    CD8_pex_reflux_rxtn_rate = sprintf('k_pex_reflux*V_T.CD8_pex_%s', antigen_names{k});
+    reaction = addreaction(model, CD8_pex_reflux_rxtn);
+    set(reaction,'ReactionRate', CD8_pex_reflux_rxtn_rate);
+    set(reaction,'Notes',sprintf('Constitutive Tpex -> effector reflux (homeostatic stem-like replenishment of functional CD8); cells primed by %s', antigen_names{k}));
+
     % Anti-PD-1 reinvigoration (reflux arm): ONLY progenitor-exhausted (Tpex) cells are
     % rescued back to the effector pool; terminal CD8_exh cannot be reinvigorated
     % (Miller/Siddiqui 2019). Gated by anti-PD-1 occupancy (phi_aPD1_C1, =0 without nivo),
@@ -406,10 +478,11 @@ for k = numel(antigen_names)
     % competition identity assuming the OLD lumped-pool topology (f = k_reinvig/(k_reinvig
     % +k_CD8_exh_death)); with Tpex now an explicit pool that mapping must be revisited in
     % the phase-2 checkpoint-coupling pass.
-    reaction = addreaction(model,'V_T.CD8_pex -> V_T.CD8');
-        set(reaction,'ReactionRate','k_reinvig*V_T.CD8_pex*phi_aPD1_C1');
-        set(reaction,'Notes','Anti-PD-1 reinvigoration: progenitor-exhausted (Tpex) CD8 reflux to effector pool (terminal cells not rescued; cA-C4)');
-    
+    CD8_pex_to_eff_rxtn = sprintf('V_T.CD8_pex_%s -> V_T.CD8_%s', antigen_names{k}, antigen_names{k});
+    CD8_pex_to_eff_rxtn_rate = sprintf('k_reinvig*V_T.CD8_pex_%s*phi_aPD1_C1', antigen_names{k});
+    reaction = addreaction(model, CD8_pex_to_eff_rxtn);
+    set(reaction,'ReactionRate', CD8_pex_to_eff_rxtn_rate);
+    set(reaction,'Notes',sprintf('Anti-PD-1 reinvigoration: progenitor-exhausted (Tpex) CD8 reflux to effector pool (terminal cells not rescued; cA-C4); cells primed by %s', antigen_names{k}));
     % T cell transport
     %Updated for mKRAS variants
     % Central & Peripheral
@@ -510,3 +583,4 @@ if (exist('cancer_types','var'))
 end
 
 warning('off','SimBiology:DimAnalysisNotDone_MatlabFcn_Dimensionless');
+
