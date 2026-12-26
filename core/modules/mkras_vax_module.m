@@ -17,38 +17,38 @@ end
 %Adding each peptide species separately in injection site(though from dosing, concentration of each will have to calculated)
 G12D = sbioselect(model, 'Name', 'G12D', 'Type', 'species');
 if isempty(G12D)
-    G12D = addspecies(V_SC, 'G12D', 0, 'InitialAmountUnits', 'micromoles');
+    G12D = addspecies(V_SC, 'G12D', 0, 'InitialAmountUnits', 'micromole');
     set(G12D, 'Notes', 'G12D concentration at subcutaneous injection site');
 end
 
 G12V = sbioselect(model, 'Name', 'G12V', 'Type', 'species');
 if isempty(G12V)
-    G12V = addspecies(V_SC, 'G12V', 0, 'InitialAmountUnits', 'micromoles');
+    G12V = addspecies(V_SC, 'G12V', 0, 'InitialAmountUnits', 'micromole');
     set(G12V, 'Notes', 'G12V concentration at subcutaneous injection site');
 end
 
 G12R = sbioselect(model, 'Name', 'G12R', 'Type', 'species');
 if isempty(G12R)
-    G12R = addspecies(V_SC, 'G12R', 0, 'InitialAmountUnits', 'micromoles');
+    G12R = addspecies(V_SC, 'G12R', 0, 'InitialAmountUnits', 'micromole');
     set(G12R, 'Notes', 'G12R concentration at subcutaneous injection site');
 end
 
 
 G12C = sbioselect(model, 'Name', 'G12C', 'Type', 'species');
 if isempty(G12C)
-    G12C = addspecies(V_SC, 'G12C', 0, 'InitialAmountUnits', 'micromoles');
+    G12C = addspecies(V_SC, 'G12C', 0, 'InitialAmountUnits', 'micromole');
     set(G12C, 'Notes', 'G12C concentration at subcutaneous injection site');
 end
 
 G12A = sbioselect(model, 'Name', 'G12A', 'Type', 'species');
 if isempty(G12A)
-    G12A = addspecies(V_SC, 'G12A', 0, 'InitialAmountUnits', 'micromoles');
+    G12A = addspecies(V_SC, 'G12A', 0, 'InitialAmountUnits', 'micromole');
     set(G12A, 'Notes', 'G12A concentration at subcutaneous injection site');
 end
 
 G13D = sbioselect(model, 'Name', 'G13D', 'Type', 'species');
 if isempty(G13D)
-    G13D = addspecies(V_SC, 'G13D', 0, 'InitialAmountUnits', 'micromoles');
+    G13D = addspecies(V_SC, 'G13D', 0, 'InitialAmountUnits', 'micromole');
     set(G13D, 'Notes', 'G13D concentration at subcutaneous injection site');
 end
 
@@ -71,7 +71,6 @@ end
 % Load parameters from params structure
 
 % Peptide transport from injection site into axillary lymph node
-% These may be deprecated later
 
 k_transport_mKRAS = sbioselect(model,'Type','parameter','Name','k_transport_mKRAS');
 if isempty(k_transport_mKRAS), k_transport_mKRAS = addparameter(model,'k_transport_mKRAS',params.k_transport_mKRAS.Value,'ValueUnits',params.k_transport_mKRAS.Units); end
@@ -190,23 +189,23 @@ k_G13D_deg_SC = sbioselect(model,'Type','parameter','Name','k_G13D_deg_SC');
 if isempty(k_G13D_deg_SC), k_G13D_deg_SC = addparameter(model,'k_G13D_deg_SC',params.k_G13D_deg_SC.Value,'ValueUnits',params.k_G13D_deg_SC.Units); end
 
 %degradation rate constants in Lymph Node
-k_G12D_deg_ALN = sbioselect(model,'Type','parameter','Name','k_G12D_deg_ALN');
-if isempty(k_G12D_deg_ALN), k_G12D_deg_ALN = addparameter(model,'k_G12D_deg_ALN',params.k_G12D_deg_ALN.Value,'ValueUnits',params.k_G12D_deg_ALN.Units); end
+k_G12D_deg_LN = sbioselect(model,'Type','parameter','Name','k_G12D_deg_LN');
+if isempty(k_G12D_deg_LN), k_G12D_deg_LN = addparameter(model,'k_G12D_deg_LN',params.k_G12D_deg_LN.Value,'ValueUnits',params.k_G12D_deg_LN.Units); end
 
-k_G12V_deg_ALN = sbioselect(model,'Type','parameter','Name','k_G12V_deg_ALN');
-if isempty(k_G12V_deg_ALN), k_G12V_deg_ALN = addparameter(model,'k_G12V_deg_ALN',params.k_G12V_deg_ALN.Value,'ValueUnits',params.k_G12V_deg_ALN.Units); end
+k_G12V_deg_LN = sbioselect(model,'Type','parameter','Name','k_G12V_deg_LN');
+if isempty(k_G12V_deg_LN), k_G12V_deg_LN = addparameter(model,'k_G12V_deg_LN',params.k_G12V_deg_LN.Value,'ValueUnits',params.k_G12V_deg_LN.Units); end
 
-k_G12R_deg_ALN = sbioselect(model,'Type','parameter','Name','k_G12R_deg_ALN');
-if isempty(k_G12R_deg_ALN), k_G12R_deg_ALN = addparameter(model,'k_G12R_deg_ALN',params.k_G12R_deg_ALN.Value,'ValueUnits',params.k_G12R_deg_ALN.Units); end
+k_G12R_deg_LN = sbioselect(model,'Type','parameter','Name','k_G12R_deg_LN');
+if isempty(k_G12R_deg_LN), k_G12R_deg_LN = addparameter(model,'k_G12R_deg_LN',params.k_G12R_deg_LN.Value,'ValueUnits',params.k_G12R_deg_LN.Units); end
 
-k_G12C_deg_ALN = sbioselect(model,'Type','parameter','Name','k_G12C_deg_ALN');
-if isempty(k_G12C_deg_ALN), k_G12C_deg_ALN = addparameter(model,'k_G12C_deg_ALN',params.k_G12C_deg_ALN.Value,'ValueUnits',params.k_G12C_deg_ALN.Units); end
+k_G12C_deg_LN = sbioselect(model,'Type','parameter','Name','k_G12C_deg_LN');
+if isempty(k_G12C_deg_LN), k_G12C_deg_LN = addparameter(model,'k_G12C_deg_LN',params.k_G12C_deg_LN.Value,'ValueUnits',params.k_G12C_deg_LN.Units); end
 
-k_G12A_deg_ALN = sbioselect(model,'Type','parameter','Name','k_G12A_deg_ALN');
-if isempty(k_G12A_deg_ALN), k_G12A_deg_ALN = addparameter(model,'k_G12A_deg_ALN',params.k_G12A_deg_ALN.Value,'ValueUnits',params.k_G12A_deg_ALN.Units); end
+k_G12A_deg_LN = sbioselect(model,'Type','parameter','Name','k_G12A_deg_LN');
+if isempty(k_G12A_deg_LN), k_G12A_deg_LN = addparameter(model,'k_G12A_deg_LN',params.k_G12A_deg_LN.Value,'ValueUnits',params.k_G12A_deg_LN.Units); end
 
-k_G13D_deg_ALN = sbioselect(model,'Type','parameter','Name','k_G13D_deg_ALN');
-if isempty(k_G13D_deg_ALN), k_G13D_deg_ALN = addparameter(model,'k_G13D_deg_ALN',params.k_G13D_deg_ALN.Value,'ValueUnits',params.k_G13D_deg_ALN.Units); end
+k_G13D_deg_LN = sbioselect(model,'Type','parameter','Name','k_G13D_deg_LN');
+if isempty(k_G13D_deg_LN), k_G13D_deg_LN = addparameter(model,'k_G13D_deg_LN',params.k_G13D_deg_LN.Value,'ValueUnits',params.k_G13D_deg_LN.Units); end
 
 
 
@@ -235,52 +234,43 @@ set(k_GVAX_present, 'Notes', params.k_GVAX_present.Notes);
 % Get lymph node compartment for APC migration
 V_LN = sbioselect(model, 'Name', 'V_LN', 'Type', 'compartment');
 
-%Adding each peptide species separately at regional lymph node(though from dosing, concentration of each will have to calculated)
+%Adding each peptide species separately at regional (axillary) lymph node(though from dosing, concentration of each will have to calculated)
 G12D_LN = sbioselect(model, 'Name', 'G12D_LN', 'Type', 'species');
 if isempty(G12D_LN)
-    G12D_LN = addspecies(V_LN, 'G12D_LN', 0, 'InitialAmountUnits', 'micromoles');
+    G12D_LN = addspecies(V_LN, 'G12D_LN', 0, 'InitialAmountUnits', 'micromole');
     set(G12D_LN, 'Notes', 'G12D concentration at axillary lymph node.');
 end
 
 G12V_LN = sbioselect(model, 'Name', 'G12V_LN', 'Type', 'species');
 if isempty(G12V_LN)
-    G12V_LN = addspecies(V_LN, 'G12V_LN', 0, 'InitialAmountUnits', 'micromoles');
+    G12V_LN = addspecies(V_LN, 'G12V_LN', 0, 'InitialAmountUnits', 'micromole');
     set(G12V_LN, 'Notes', 'G12V concentration at axillary lymph node.');
 end
 
 G12R_LN = sbioselect(model, 'Name', 'G12R_LN', 'Type', 'species');
 if isempty(G12R_LN)
-    G12R_LN = addspecies(V_LN, 'G12R_LN', 0, 'InitialAmountUnits', 'micromoles');
+    G12R_LN = addspecies(V_LN, 'G12R_LN', 0, 'InitialAmountUnits', 'micromole');
     set(G12R_LN, 'Notes', 'G12R concentration at axillary lymph node.');
 end
 
 
 G12C_LN = sbioselect(model, 'Name', 'G12C_LN', 'Type', 'species');
 if isempty(G12C_LN)
-    G12C_LN = addspecies(V_LN, 'G12C_LN', 0, 'InitialAmountUnits', 'micromoles');
+    G12C_LN = addspecies(V_LN, 'G12C_LN', 0, 'InitialAmountUnits', 'micromole');
     set(G12C_LN, 'Notes', 'G12C concentration at axillary lymph node.');
 end
 
 G12A_LN = sbioselect(model, 'Name', 'G12A_LN', 'Type', 'species');
 if isempty(G12A_LN)
-    G12A_LN = addspecies(V_LN, 'G12A_LN', 0, 'InitialAmountUnits', 'micromoles');
+    G12A_LN = addspecies(V_LN, 'G12A_LN', 0, 'InitialAmountUnits', 'micromole');
     set(G12A_LN, 'Notes', 'G12A concentration at axillary lymph node.');
 end
 
 G13D_LN = sbioselect(model, 'Name', 'G13D_LN', 'Type', 'species');
 if isempty(G13D_LN)
-    G13D_LN = addspecies(V_LN, 'G13D_LN', 0, 'InitialAmountUnits', 'micromoles');
+    G13D_LN = addspecies(V_LN, 'G13D_LN', 0, 'InitialAmountUnits', 'micromole');
     set(G13D_LN, 'Notes', 'G13D concentration at axillary lymph node.');
 end
-
-
-%creating tumor micro environment compartment
-V_TME = sbioselect(model, 'Name', "V_TME", 'Type', 'compartment');
- if isempty(V_TME)
-     V_TME = addcompartment(model, 'V_TME', 'CapacityUnits', 'liter');
-     set(V_TME, 'Notes', 'Tumor microenvironment compartment');
- 
- end
 
  %% -- TME Dynamics
  % Includes several dynamics specific to a multi-antigen system in the TME.
@@ -335,18 +325,18 @@ for i = 1:numel(peptideNames)
         % Assuming mass action transport per Yogurtcu et. al 2026
         trans_rxtn = addreaction(model, rxtn_name_ln_transfer); 
         mass_action_transport = addkineticlaw(trans_rxtn, 'MassAction');
-        addparameter(mass_action_transport, 'k', k_transport_mKRAS.Value) %k here is equivalent to k_vac,drain in the publication
+        addparameter(mass_action_transport, 'k', k_transport_mKRAS.Value); %k here is equivalent to k_vac,drain in the publication
 
         %degradation in SC: mKRAS_SC -> null
         deg_SC_rxtn = addreaction(model, rxtn_name_sc_deg);
         mass_action_transport_deg_sc = addkineticlaw(deg_SC_rxtn, 'MassAction');
-        addparameter(mass_action_transport_deg_sc, 'k', peptideDegradationsSC{i}.Value) %k_deg_SC here is equivalent to k_vac,deg,depot in the publication
+        addparameter(mass_action_transport_deg_sc, 'k', peptideDegradationsSC{i}.Value); %k_deg_SC here is equivalent to k_vac,deg,depot in the publication
 
 
         %degradation in LN: mKRAS_LN -> null
-        deg_ALN_rxtn = addreaction(model, rxtn_name_LN_deg);
-        mass_action_transport_deg_ALN = addkineticlaw(deg_LN_rxtn, 'MassAction');
-        addparameter(mass_action_transport_deg_LN, 'k', peptideDegradationsALN{i}.Value); %k_deg_LN here is equivalent to k_vac,deg,depot in the publication
+        deg_LN_rxtn = addreaction(model, rxtn_name_LN_deg);
+        mass_action_transport_deg_LN = addkineticlaw(deg_LN_rxtn, 'MassAction');
+        addparameter(mass_action_transport_deg_LN, 'k', peptideDegradationsLN{i}.Value); %k_deg_LN here is equivalent to k_vac,deg,depot in the publication
 
 
     end

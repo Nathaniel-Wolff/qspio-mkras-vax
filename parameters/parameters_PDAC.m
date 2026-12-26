@@ -2155,7 +2155,7 @@ params.phi_collagen.Notes = 'Collagen volume fraction (computed: V_T.collagen / 
 % fibrillar packing density. Inert at the untreated-diagnosis attractor (phi well
 % below 0.5); engages as a post-therapy / high-myCAF scar bound.
 params.phi_col_max.Value = 0.5;
-params.phi_col_max.Units = 'dimensionless';
+params.phi_col_max.Units = 'dimensionless'; %note to self
 params.phi_col_max.Notes = 'Physical packing ceiling for collagen volume fraction (logistic secretion saturation). ~0.5 = peak fibrillar collagen packing in dense PDAC stroma (placeholder pending primary-source anchor).';
 params.phi_col_max.derivedFrom = {};
 
@@ -2240,7 +2240,7 @@ params.d_pore_ref.derivedFrom = {};
 %   d_pore = d_pore_ref * (phi_col_ref/phi_collagen)^0.5   (pore-size scaling)
 %   stiffness = E_ref * (phi_collagen/phi_col_ref)^n_stiff (stiffness scaling)
 %
-% Structural coupling: every Hill function downstream of phi_collagen
+% Structural coupling: every  downstream of phi_collagen
 % (H_pore_T, H_pore_APC, H_stiff_fib, H_stiff_Texh, C_max suppression)
 % interprets phi_collagen values relative to phi_col_ref. Re-anchoring
 % phi_col_ref shifts the calibration domain for all of them; coordinated
@@ -2842,29 +2842,29 @@ params.k_G13D_deg_SC.Units = '1/day';
 params.k_G13D_deg_SC.Notes = 'Degradation rate of G13D vaccine antigen';
 
 
-params.k_G12D_deg_ALN.Value = 8;
-params.k_G12D_deg_ALN.Units = '1/day';
-params.k_G12D_deg_ALN.Notes = 'Degradation rate of G12D vaccine antigen (ALN)';
+params.k_G12D_deg_LN.Value = 8;
+params.k_G12D_deg_LN.Units = '1/day';
+params.k_G12D_deg_LN.Notes = 'Degradation rate of G12D vaccine antigen (in Axillary LN)';
 
-params.k_G12V_deg_ALN.Value = 8;
-params.k_G12V_deg_ALN.Units = '1/day';
-params.k_G12V_deg_ALN.Notes = 'Degradation rate of G12V vaccine antigen (ALN)';
+params.k_G12V_deg_LN.Value = 8;
+params.k_G12V_deg_LN.Units = '1/day';
+params.k_G12V_deg_LN.Notes = 'Degradation rate of G12V vaccine antigen (in Axillary LN)';
 
-params.k_G12R_deg_ALN.Value = 8;
-params.k_G12R_deg_ALN.Units = '1/day';
-params.k_G12R_deg_ALN.Notes = 'Degradation rate of G12R vaccine antigen (ALN)';
+params.k_G12R_deg_LN.Value = 8;
+params.k_G12R_deg_LN.Units = '1/day';
+params.k_G12R_deg_LN.Notes = 'Degradation rate of G12R vaccine antigen (in Axillary LN)';
 
-params.k_G12C_deg_ALN.Value = 8;
-params.k_G12C_deg_ALN.Units = '1/day';
-params.k_G12C_deg_ALN.Notes = 'Degradation rate of G12C vaccine antigen (ALN)';
+params.k_G12C_deg_LN.Value = 8;
+params.k_G12C_deg_LN.Units = '1/day';
+params.k_G12C_deg_LN.Notes = 'Degradation rate of G12C vaccine antigen (in Axillary LN)';
 
-params.k_G12A_deg_ALN.Value = 8;
-params.k_G12A_deg_ALN.Units = '1/day';
-params.k_G12A_deg_ALN.Notes = 'Degradation rate of G12A vaccine antigen (ALN)';
+params.k_G12A_deg_LN.Value = 8;
+params.k_G12A_deg_LN.Units = '1/day';
+params.k_G12A_deg_LN.Notes = 'Degradation rate of G12A vaccine antigen (in Axillary LN)';
 
-params.k_G13D_deg_ALN.Value = 8;
-params.k_G13D_deg_ALN.Units = '1/day';
-params.k_G13D_deg_ALN.Notes = 'Degradation rate of G13D vaccine antigen (ALN)';
+params.k_G13D_deg_LN.Value = 8;
+params.k_G13D_deg_LN.Units = '1/day';
+params.k_G13D_deg_LN.Notes = 'Degradation rate of G13D vaccine antigen (in Axillary LN)';
 
 
 % - endosomal antigen-1 pool here %

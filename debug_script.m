@@ -64,23 +64,6 @@ steps = {
     'model = simbio_init(model_name, time, solver, absolute_tolerance, relative_tolerance, params_out);'
     };
 
-%test below is to check if there are any non-terminated lines
-root = pwd;   % or an absolute path
-files = dir(fullfile(root, '**', '*.m'));
-assert(~isempty(files), 'No .m files found under %s (current folder: %s)', root, pwd);
-fprintf('Scanning %d files...\n', numel(files));
-
-for k = 1:numel(files)
-    f = fullfile(files(k).folder, files(k).name);
-    msgs = checkcode(f, '-id');
-    hits = msgs(strcmp({msgs.id}, 'NOPRT'));
-    for h = hits'
-        % clickable link that jumps to the line
-        fprintf('<a href="matlab: opentoline(''%s'',%d)">%s:%d</a>\n', f, h.line, files(k).name, h.line);
-    end
-end
-fprintf('Done.\n');
-
 model = simbio_init(model_name,time,solver,absolute_tolerance,relative_tolerance,params_out);
 % Maximal simulation time
 config = getconfigset(model);
@@ -95,7 +78,7 @@ set(config.SolverOptions, 'AbsoluteToleranceScaling', false);
 %Cancer Name = mKRAS mutation (assuming only one clone per tumor) 
 ordered_names = ["G12D", "G12V", "G12R", "G12C", "G12A", "G13D"];
 which_mutation = "C12D";
-test_name_cancer = 'C1'; %can change later if refactored
+test_name_cancer = 'C1'; %can change later if needed
 
 
 model = cancer_module(model, test_name_cancer, params_out,1,'Gompertzian');
@@ -104,10 +87,8 @@ model = cancer_module(model,'C2',params_out,0); % chemotherapy-resistant clone
 model = Treg_module(model,params_out, ordered_names); %changed to accept multiple antigens
 model = Teff_module(model,params_out,{test_name_cancer}, ordered_names); %changed to accept multiple antigens
 % APC Module
-model = APC_module(model,params_out);
+model = APC_module(model, params_out);
 % Antigen Modules
-
-
 % Add Antigen and Epitope
 
 %Following Yogurtcu et. al 2026 - Model-Informed Assessment of Component Contribution and Acquired Resistance in a DNAJB1::PRKACA Peptide Vaccine Combination for Fibrolamellar Carcinoma
@@ -158,7 +139,7 @@ model = macrophage_module(model,params_out,{test_name_cancer});
 model = fibroblast_module_enhanced(model,params_out);
 
 %mKRAS-VAX Module
-%model = mkras_vax_module(model, params_out);
+model = mkras_vax_module(model, params_out);
 
 % Aggregate observables (derived totals for cal-target denominators).
 % Must run after all species-adding modules so nucleated_total_T can
@@ -172,9 +153,34 @@ reactionTable = table( ...
     {rxns.Reaction}', ...
     string({rxns.Notes})', ...
     'VariableNames', {'Name', 'Reaction', 'Notes'});
-%disp(reactionTable)
+disp(reactionTable)
 
-%model.Species;
+model.Species;
+
+p = sbioselect(model, 'Type', 'parameter', 'Name', 'H_APC_Treg');
+doses = getdose(model);
+variants = getvariant(model);
+
+[components, usageTable] = findUsages(p, doses, variants);
+disp(usageTable)
+
+%test below is to check if there are any non-terminated lines
+root = pwd;   % or an absolute path
+files = dir(fullfile(root, '**', '*.m'));
+assert(~isempty(files), 'No .m files found under %s (current folder: %s)', root, pwd);
+fprintf('Scanning %d files...\n', numel(files));
+
+for k = 1:numel(files)
+    f = fullfile(files(k).folder, files(k).name);
+    msgs = checkcode(f, '-id');
+    hits = msgs(strcmp({msgs.id}, 'NOPRT'));
+    for h = hits'
+        % clickable link that jumps to the line
+        fprintf('<a href="matlab: opentoline(''%s'',%d)">%s:%d</a>\n', f, h.line, files(k).name, h.line);
+    end
+end
+fprintf('Done.\n');
+
 
 
 %% Baseline Populations
